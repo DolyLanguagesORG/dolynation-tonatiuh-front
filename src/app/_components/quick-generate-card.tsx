@@ -36,7 +36,12 @@ export function QuickGenerateCard({
     dailyReadingsRemaining === 0;
 
   return (
-    <Card padding="md" as="section" className="border-default bg-surface">
+    <Card
+      padding="md"
+      as="section"
+      className="border-default bg-surface"
+      data-tour="home-quick-generate"
+    >
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">

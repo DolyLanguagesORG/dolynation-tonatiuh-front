@@ -48,7 +48,11 @@ export function RecentReadingsSection({
       : t.home.recordsCount;
 
   return (
-    <section id="ultimas-lecturas" className="flex flex-col gap-5">
+    <section
+      id="ultimas-lecturas"
+      data-tour="home-recent-readings"
+      className="flex flex-col gap-5"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div className="flex items-baseline gap-2">
           <h2 className="text-xs font-bold tracking-wider text-ink uppercase">

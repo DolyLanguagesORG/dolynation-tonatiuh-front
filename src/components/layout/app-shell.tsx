@@ -8,6 +8,7 @@ import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { OfflineStatusBanner } from "@/components/pwa/offline-status-banner";
+import { TOUR_APP_ROOT_ID } from "@/components/tour";
 import { useAuth } from "@/context";
 import { useDisclosure } from "@/hooks";
 import { useLocale } from "@/i18n";
@@ -52,7 +53,10 @@ export function AppShell({
     routeAccessService.isImmersiveReadingRoute(pathname);
 
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-background text-foreground">
+    <div
+      id={TOUR_APP_ROOT_ID}
+      className="flex min-h-dvh w-full flex-col bg-background text-foreground"
+    >
       <a
         href="#main-heading"
         className="visually-hidden fixed top-2 left-2 z-50 rounded-xs bg-ink px-4 py-2 text-xs font-bold tracking-wider text-ink-contrast uppercase shadow-md"
