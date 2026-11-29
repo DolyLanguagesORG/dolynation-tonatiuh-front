@@ -27,6 +27,12 @@ export interface ReadingToolbarProps {
   onIncreaseFont: () => void;
   onPronounceTitle: () => void;
   onOpenGlossary: () => void;
+  /** Guarda explícitamente la lectura en el dispositivo para leerla sin conexión. */
+  onSaveForOffline: () => void;
+  /** Indica si la lectura ya cuenta con copia local en IndexedDB. */
+  isSavedOffline: boolean;
+  /** Indica si la lectura se cargó desde almacenamiento local sin red. */
+  isOffline?: boolean;
 }
 
 /**
@@ -43,6 +49,9 @@ export function ReadingToolbar({
   onIncreaseFont,
   onPronounceTitle,
   onOpenGlossary,
+  onSaveForOffline,
+  isSavedOffline,
+  isOffline = false,
 }: ReadingToolbarProps) {
   const diffMeta = getDifficultyMeta(reading.difficulty, displayLanguage);
   const estMinutes = estimateReadingMinutes(reading.wordCount, reading.content);
@@ -67,6 +76,9 @@ export function ReadingToolbar({
             <Badge variant="secondary">
               {estMinutes} {t.readings.estimatedReadUnit}
             </Badge>
+            {isOffline && (
+              <Badge variant="outline">{t.readings.offlineModeBadge}</Badge>
+            )}
           </>
         }
         actions={
@@ -97,6 +109,29 @@ export function ReadingToolbar({
               onClick={onPronounceTitle}
             />
             <span aria-hidden="true" className="h-4 w-px bg-border" />
+            <Button
+              variant={isSavedOffline ? "ghost" : "secondary"}
+              size="xs"
+              leftIcon={
+                <Icon name={isSavedOffline ? "check" : "save"} size="xs" />
+              }
+              onClick={onSaveForOffline}
+              aria-label={
+                isSavedOffline
+                  ? t.readings.downloadedForOfflineButton
+                  : t.readings.downloadForOfflineButton
+              }
+              title={
+                isSavedOffline
+                  ? t.readings.downloadedForOfflineButton
+                  : t.readings.downloadForOfflineButton
+              }
+              className="normal-case tracking-normal"
+            >
+              {isSavedOffline
+                ? t.readings.downloadedForOfflineButton
+                : t.readings.downloadForOfflineButton}
+            </Button>
             <Button
               variant="secondary"
               size="xs"

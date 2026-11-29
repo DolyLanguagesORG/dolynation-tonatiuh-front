@@ -96,6 +96,7 @@ export const PUBLIC_ROUTES: readonly RoutePolicyEntry[] = [
   { path: ROUTE_VERIFY_EMAIL, match: "exact" },
   { path: "/forgot-password", match: "exact" },
   { path: "/reset-password", match: "exact" },
+  { path: "/offline", match: "exact" },
   { path: "/terms", match: "exact" },
   { path: "/privacy", match: "exact" },
   { path: "/support", match: "exact" },
@@ -107,6 +108,7 @@ export const PUBLIC_ROUTES: readonly RoutePolicyEntry[] = [
  * Rutas públicas informativas accesibles en cualquier fase sin expulsar al usuario.
  */
 export const INFORMATIONAL_ROUTES: readonly RoutePolicyEntry[] = [
+  { path: "/offline", match: "exact" },
   { path: "/terms", match: "exact" },
   { path: "/privacy", match: "exact" },
   { path: "/support", match: "exact" },

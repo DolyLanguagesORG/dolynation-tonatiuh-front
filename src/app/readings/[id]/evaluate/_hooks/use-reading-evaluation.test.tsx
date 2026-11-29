@@ -5,9 +5,16 @@ import type { ReactNode } from "react";
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 const mockReloadAccountState = jest.fn().mockResolvedValue(undefined);
+const mockGetOfflineReading = jest.fn();
+const mockEnqueueOperation = jest.fn();
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace }),
+}));
+
+jest.mock("@/lib/offline", () => ({
+  getOfflineReading: (...args: unknown[]) => mockGetOfflineReading(...args),
+  enqueueOperation: (...args: unknown[]) => mockEnqueueOperation(...args),
 }));
 
 jest.mock("@/context", () => ({
@@ -23,7 +30,7 @@ import {
   useReadingEvaluation,
 } from "@/app/readings/[id]/evaluate/_hooks/use-reading-evaluation";
 import { LocaleProvider } from "@/i18n";
-import { type ReadingDto, readingsService } from "@/lib";
+import { ApiClientError, ErrorCode, type ReadingDto, readingsService } from "@/lib";
 
 function Wrapper({ children }: { children: ReactNode }) {
   return <LocaleProvider initialLocale="es">{children}</LocaleProvider>;
@@ -219,5 +226,61 @@ describe("useReadingEvaluation", () => {
     expect(result.current.submitError).toBeNull();
     expect(result.current.isSubmitting).toBe(false);
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("loads cached offline reading and queues evaluation on connectivity errors", async () => {
+    const networkError = new ApiClientError({
+      status: 0,
+      code: ErrorCode.NETWORK_ERROR,
+      message: "Offline",
+    });
+    jest.spyOn(readingsService, "getById").mockRejectedValueOnce(networkError);
+    mockGetOfflineReading.mockResolvedValueOnce({
+      id: 14,
+      userId: 1,
+      reading: SAMPLE_READING,
+      explanations: [],
+      savedAt: "2026-11-28T00:00:00.000Z",
+    });
+    jest.spyOn(readingsService, "evaluate").mockRejectedValueOnce(networkError);
+    mockEnqueueOperation.mockResolvedValueOnce({
+      id: "op-eval-1",
+      seq: 1,
+      type: "evaluate",
+      readingId: 14,
+      userId: 1,
+      payload: { userResponse: "Queued response" },
+      createdAt: "2026-11-28T00:00:00.000Z",
+      attempts: 0,
+    });
+
+    const { result } = renderHook(() => useReadingEvaluation("14"), {
+      wrapper: Wrapper,
+    });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.reading?.id).toBe(14);
+    expect(result.current.loadError).toBeNull();
+
+    const validSummary =
+      "Modern cities are redesigning public corridors to accelerate sustainable electric mobility and make pedestrian streets much safer for daily commuters.";
+
+    act(() => {
+      result.current.updateResponseText(validSummary);
+    });
+
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(mockEnqueueOperation).toHaveBeenCalledWith({
+      type: "evaluate",
+      readingId: 14,
+      userId: 1,
+      payload: { userResponse: validSummary },
+    });
+    expect(result.current.isPendingSync).toBe(true);
+    expect(result.current.submitError).toBeNull();
+    expect(window.localStorage.getItem("doly-eval-draft-14")).toBeNull();
   });
 });

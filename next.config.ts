@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { withSerwist } from '@serwist/turbopack';
 import withFlowbiteReact from 'flowbite-react/plugin/nextjs';
 
 /**
@@ -65,4 +66,5 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withFlowbiteReact(nextConfig);
+// El service worker lo compila Serwist (con Turbopack, el bundler de Next 16).
+export default withFlowbiteReact(withSerwist(nextConfig));

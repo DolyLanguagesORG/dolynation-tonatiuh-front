@@ -14,7 +14,7 @@ import {
   PageHeader,
   SkeletonCard,
 } from "@/components/ui";
-import { useImmersionDocumentLanguage } from "@/i18n";
+import { useImmersionDocumentLanguage, useLocale } from "@/i18n";
 import { formatReadingLanguageBadge, getDifficultyMeta } from "@/lib";
 
 export interface EvaluationViewProps {
@@ -25,6 +25,7 @@ export interface EvaluationViewProps {
  * Vista completa de evaluación de comprensión contextual (`/readings/[id]/evaluate` - Figma #07).
  */
 export function EvaluationView({ readingId }: EvaluationViewProps) {
+  const { t } = useLocale();
   const evaluation = useReadingEvaluation(readingId);
 
   useImmersionDocumentLanguage(evaluation.reading?.language);
@@ -98,6 +99,12 @@ export function EvaluationView({ readingId }: EvaluationViewProps) {
               suggestedTerms={evaluation.suggestedTerms}
               onInsertTerm={evaluation.insertSuggestedTerm}
             />
+
+            {evaluation.isPendingSync && (
+              <Alert variant="info" title={t.offline.eyebrow}>
+                {t.offline.pending}
+              </Alert>
+            )}
 
             <EvaluationEditorCard
               t={evaluation.flowT}
