@@ -92,9 +92,13 @@ export function ReadingsHistoryView() {
             totalPages={history.totalPages}
             hasActiveFilters={history.hasActiveFilters}
             deletingId={history.deletingId}
+            offlineReadingIds={history.offlineReadingIds}
+            pendingEvalReadingIds={history.pendingEvalReadingIds}
+            isOffline={history.isOffline}
             onPageChange={history.setCurrentPage}
             onResetFilters={history.resetFilters}
             onDeleteReading={history.handleDeleteReading}
+            onRemoveOfflineCopy={history.handleRemoveOfflineCopy}
           />
         )}
       </Container>

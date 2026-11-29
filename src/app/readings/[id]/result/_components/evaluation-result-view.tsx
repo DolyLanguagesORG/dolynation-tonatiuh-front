@@ -92,9 +92,16 @@ export function EvaluationResultView({
               title={result.reading.title}
               subtitle={result.flowT.readings.result.subtitle}
               badges={
-                <Badge variant="primary">
-                  {result.flowT.readings.result.completedBadge}
-                </Badge>
+                <>
+                  <Badge variant="primary">
+                    {result.flowT.readings.result.completedBadge}
+                  </Badge>
+                  {result.isOffline && (
+                    <Badge variant="outline">
+                      {result.flowT.readings.offlineModeBadge}
+                    </Badge>
+                  )}
+                </>
               }
             />
 

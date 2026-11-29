@@ -8,6 +8,7 @@ import {
   ActionLink,
   Badge,
   EmptyState,
+  Eyebrow,
   Icon,
   IconButton,
   Text,
@@ -18,6 +19,7 @@ import {
   type GlossaryEntryDto,
   type TargetLanguageCode,
 } from "@/lib";
+import { type OutboxItem } from "@/lib/offline";
 
 export interface ReadingGlossaryDrawerProps {
   isOpen: boolean;
@@ -32,14 +34,17 @@ export interface ReadingGlossaryDrawerProps {
   isLoadingExplanation: boolean;
   isSavingGlossary: boolean;
   isDeepLoading: boolean;
+  isQueuedOffline?: boolean;
   errorMessage: string | null;
   consultedEntries: readonly GlossaryEntryDto[];
+  queuedWords?: readonly OutboxItem[];
   onPronounce: (text: string) => void;
   onRefresh: () => void;
   onRequestDeepExplanation: () => void;
   onToggleSaveCurrent: () => void;
   onToggleSaveEntry: (entry: GlossaryEntryDto) => void;
   onOpenCachedEntry: (entry: GlossaryEntryDto) => void;
+  onCancelQueuedWord?: (operationId: string) => void;
   onClose: () => void;
 }
 
@@ -61,14 +66,17 @@ export function ReadingGlossaryDrawer({
   isLoadingExplanation,
   isSavingGlossary,
   isDeepLoading,
+  isQueuedOffline = false,
   errorMessage,
   consultedEntries,
+  queuedWords = [],
   onPronounce,
   onRefresh,
   onRequestDeepExplanation,
   onToggleSaveCurrent,
   onToggleSaveEntry,
   onOpenCachedEntry,
+  onCancelQueuedWord,
   onClose,
 }: ReadingGlossaryDrawerProps) {
   const [savedOnly, setSavedOnly] = useState(false);
@@ -207,6 +215,7 @@ export function ReadingGlossaryDrawer({
               isLoading={isLoadingExplanation}
               isSavingGlossary={isSavingGlossary}
               isDeepLoading={isDeepLoading}
+              isQueuedOffline={isQueuedOffline}
               errorMessage={errorMessage}
               onPronounce={onPronounce}
               onRefresh={onRefresh}
@@ -216,6 +225,49 @@ export function ReadingGlossaryDrawer({
             />
           ) : (
             <div className="flex flex-col gap-4">
+              {queuedWords.length > 0 && (
+                <section
+                  data-testid="drawer-queued-words"
+                  className="flex flex-col gap-2 rounded-base border border-default bg-neutral-primary-soft p-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Eyebrow tone="muted">
+                      {t.readings.drawerQueuedSectionTitle} ({queuedWords.length})
+                    </Eyebrow>
+                    <Icon name="clock" size="xs" className="text-muted" />
+                  </div>
+                  <ul className="flex flex-col gap-1.5">
+                    {queuedWords.map((item) => {
+                      const queuedLabel = String(item.payload.word ?? "").trim();
+                      return (
+                        <li
+                          key={item.id}
+                          className="flex items-center justify-between gap-2 rounded-xs border border-default bg-surface px-2.5 py-1.5"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="truncate font-serif text-sm font-semibold text-heading">
+                              {queuedLabel}
+                            </span>
+                            <Badge variant="outline">
+                              {t.readings.pendingSyncBadge}
+                            </Badge>
+                          </div>
+                          {onCancelQueuedWord && (
+                            <IconButton
+                              icon="close"
+                              size="xs"
+                              variant="ghost"
+                              aria-label={`${t.readings.drawerCancelQueuedAria}: ${queuedLabel}`}
+                              onClick={() => onCancelQueuedWord(item.id)}
+                            />
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+
               {consultedEntries.length > 0 && (
                 <div className="flex items-center gap-2">
                   <button
@@ -243,7 +295,7 @@ export function ReadingGlossaryDrawer({
                 </div>
               )}
 
-              {visibleEntries.length === 0 ? (
+              {visibleEntries.length === 0 && queuedWords.length === 0 ? (
                 <EmptyState
                   icon="bookmark"
                   title={t.readings.drawerEmptyTitle}

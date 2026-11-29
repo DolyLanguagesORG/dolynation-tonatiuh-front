@@ -5,7 +5,27 @@
     "description": "The server could not be reached. The stories you already downloaded are still available on this device.",
     "retry": "Try again",
     "pending": "What you did offline will be sent automatically once you are back online.",
-    "savedReadingsTitle": "Stories saved on this device"
+    "savedReadingsTitle": "Stories saved on this device",
+    "bannerOffline": "Offline — your downloaded stories and glossary remain available.",
+    "bannerOfflineWithQueue": "Offline · {count} pending item(s) waiting to sync when back online.",
+    "bannerSyncing": "Syncing {count} pending operation(s)...",
+    "openReadingsLink": "My readings",
+    "openGlossaryLink": "Glossary",
+    "savedGlossaryLink": "Open saved glossary",
+    "pendingQueueSummary": "You have {count} queued operation(s) waiting for an internet connection.",
+    "syncEvaluatedTitle": "Reading evaluated",
+    "syncEvaluatedMessage": "\"{title}\" has been evaluated by AI ({score}/100).",
+    "syncEvaluatedNoScoreMessage": "\"{title}\" has been evaluated by AI.",
+    "viewResultAction": "View result",
+    "syncExplanationsTitle": "Explanations ready",
+    "syncExplanationsOne": "1 word lookup was processed with AI. You can now review and save it to your glossary.",
+    "syncExplanationsMany": "{count} word lookups were processed with AI. You can now review and save them to your glossary.",
+    "reviewGlossaryAction": "Review & save",
+    "syncGlossarySavedMessage": "Glossary changes synced.",
+    "onlineOnlyTitle": "Internet connection required",
+    "friendsOnlineOnlyDescription": "Friends, requests, and live streaks require an internet connection. Any shared or streak stories you already downloaded remain available under My readings.",
+    "generateOnlineOnlyDescription": "Generating new stories with AI requires an internet connection. In the meantime you can read and answer your downloaded stories.",
+    "profileOnlineOnlyDescription": "Editing your profile, learning preferences, or subscription requires an internet connection."
   },
   "languages": {
     "es": "Spanish",
@@ -887,7 +907,10 @@
       "maxWordsError": "Your summary exceeds the maximum limit of {max} words. Shorten it before submitting.",
       "maxCharsError": "Your summary exceeds the maximum limit of {max} characters.",
       "doNotReloadEvaluatingNotice": "Do not reload or leave this page while AI is evaluating your summary.",
-      "alreadyEvaluatedNotice": "This reading has already been evaluated. Redirecting to your results..."
+      "alreadyEvaluatedNotice": "This reading has already been evaluated. Redirecting to your results...",
+      "queuedForSyncTitle": "Response queued for evaluation",
+      "queuedForSyncDescription": "Your response was saved offline. Once your connection returns, it will be sent to AI automatically and we will notify you to view your result.",
+      "queuedForSyncButton": "Queued while offline"
     },
     "result": {
       "completedBadge": "• EVALUATION COMPLETED",
@@ -965,7 +988,15 @@
     "originFriendStreakBadge": "Friend streak",
     "downloadForOfflineButton": "Save to read offline",
     "downloadedForOfflineButton": "Saved on this device",
-    "offlineModeBadge": "OFFLINE"
+    "offlineModeBadge": "OFFLINE",
+    "removeOfflineCopyButton": "Remove from this device",
+    "downloadedBadge": "On device",
+    "pendingSyncBadge": "Pending sync",
+    "wordQueuedOfflineTitle": "Lookup queued offline",
+    "wordQueuedOfflineDescription": "Offline: \"{word}\" will be sent to AI as soon as you reconnect so you can save it to your glossary.",
+    "drawerQueuedSectionTitle": "Queued for AI lookup",
+    "drawerCancelQueuedAria": "Remove queued word",
+    "glossaryToggleQueuedNotice": "Change queued to sync when you are back online."
   },
   "readingCard": {
     "feedbackButton": "FEEDBACK",
@@ -1027,7 +1058,13 @@
     "loadErrorFallback": "Could not load your personal glossary.",
     "updateErrorFallback": "Could not update this glossary entry.",
     "deleteFromSavedSuccess": "\"{term}\" removed from saved entries.",
-    "saveSuccess": "\"{term}\" saved to your personal glossary."
+    "saveSuccess": "\"{term}\" saved to your personal glossary.",
+    "downloadForOfflineButton": "Save to read offline",
+    "downloadedForOfflineButton": "Saved on this device",
+    "removeOfflineCopyButton": "Remove from this device",
+    "offlineModeBadge": "OFFLINE",
+    "offlineNotDownloadedDescription": "There is no local copy of your glossary on this device. While online, click \"Save to read offline\".",
+    "pendingWordsBanner": "You have {count} word lookup(s) waiting for a connection to be analyzed by AI."
   },
   "designSystem": {
     "eyebrow": "[UI ARCHITECTURE] / STANDARDIZED LIBRARY",

@@ -19,7 +19,15 @@ import {
   type ReadingDto,
   readingsService,
 } from "@/lib";
-import { enqueueOperation, getOfflineReading } from "@/lib/offline";
+import {
+  enqueueOperation,
+  getOfflineReading,
+  isOfflineConnectivityFailure,
+  listPendingOperations,
+  OFFLINE_CHANGED_EVENT,
+  OFFLINE_SYNCED_EVENT,
+  type OfflineSyncedEventDetail,
+} from "@/lib/offline";
 
 const EVAL_DRAFT_PREFIX = "doly-eval-draft-";
 export const MIN_SUBMIT_WORDS = 15;
@@ -91,6 +99,49 @@ export function useReadingEvaluation(rawId: string) {
       ? `${user?.id ?? "me"}-eval-${readingId}`
       : null;
   const isLoading = Boolean(fetchKey && loadedKey !== fetchKey);
+  const navigationGuardAllowRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    if (!isAuthenticated || !isValidId) {
+      return;
+    }
+
+    let active = true;
+    const syncPendingLock = () => {
+      void listPendingOperations(user?.id ?? "me").then((items) => {
+        if (!active) return;
+        const pendingEval = items.find(
+          (item) => item.type === "evaluate" && item.readingId === readingId,
+        );
+        if (pendingEval) {
+          setIsPendingSync(true);
+          const queuedText = String(pendingEval.payload.userResponse ?? "");
+          if (queuedText) {
+            setResponseText((prev) => prev || queuedText);
+          }
+        }
+      });
+    };
+
+    const handleSynced = (event: Event) => {
+      const custom = event as CustomEvent<OfflineSyncedEventDetail>;
+      if (custom.detail?.evaluatedReadingIds?.includes(readingId)) {
+        removeDraft(readingId);
+        setIsPendingSync(false);
+        navigationGuardAllowRef.current();
+        router.replace(`/readings/${readingId}/result`);
+      }
+    };
+
+    syncPendingLock();
+    window.addEventListener(OFFLINE_CHANGED_EVENT, syncPendingLock);
+    window.addEventListener(OFFLINE_SYNCED_EVENT, handleSynced);
+    return () => {
+      active = false;
+      window.removeEventListener(OFFLINE_CHANGED_EVENT, syncPendingLock);
+      window.removeEventListener(OFFLINE_SYNCED_EVENT, handleSynced);
+    };
+  }, [isAuthenticated, isValidId, readingId, router, user?.id]);
 
   useEffect(() => {
     if (!fetchKey) return;
@@ -114,12 +165,7 @@ export function useReadingEvaluation(rawId: string) {
       .catch(async (err: unknown) => {
         if (cancelled) return;
 
-        const isNetworkFailure =
-          err instanceof ApiClientError &&
-          (err.isConnectivityError ||
-            err.status === 0 ||
-            err.code === "NETWORK_ERROR");
-        if (isNetworkFailure) {
+        if (isOfflineConnectivityFailure(err)) {
           const local = await getOfflineReading(
             readingId,
             user?.id ?? "me",
@@ -204,6 +250,10 @@ export function useReadingEvaluation(rawId: string) {
   });
 
   useEffect(() => {
+    navigationGuardAllowRef.current = allowNextNavigation;
+  }, [allowNextNavigation]);
+
+  useEffect(() => {
     if (!isValidId || !isAlreadyEvaluated) return;
     removeDraft(readingId);
     allowNextNavigation();
@@ -247,7 +297,9 @@ export function useReadingEvaluation(rawId: string) {
   }, [flowT.readings.eval.draftSavedNotice, isValidId, readingId, responseText]);
 
   const handleSubmit = useCallback(async () => {
-    if (!isValidId || isSubmitting || isAlreadyEvaluated) return;
+    if (!isValidId || isSubmitting || isAlreadyEvaluated || isPendingSync) {
+      return;
+    }
 
     const trimmed = responseText.trim();
     const submittedWords = countWords(trimmed);
@@ -279,6 +331,19 @@ export function useReadingEvaluation(rawId: string) {
 
     setValidationError(null);
     setSubmitError(null);
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      await enqueueOperation({
+        type: "evaluate",
+        readingId,
+        userId: user?.id ?? "me",
+        payload: { userResponse: trimmed },
+      });
+      removeDraft(readingId);
+      setIsPendingSync(true);
+      return;
+    }
+
     setIsSubmitting(true);
 
     abortActiveEvaluation();
@@ -309,12 +374,7 @@ export function useReadingEvaluation(rawId: string) {
         return;
       }
 
-      const isNetworkFailure =
-        err instanceof ApiClientError &&
-        (err.isConnectivityError ||
-          err.status === 0 ||
-          err.code === "NETWORK_ERROR");
-      if (isNetworkFailure) {
+      if (isOfflineConnectivityFailure(err)) {
         await enqueueOperation({
           type: "evaluate",
           readingId,
@@ -347,6 +407,7 @@ export function useReadingEvaluation(rawId: string) {
     flowT.readings.eval.maxWordsError,
     flowT.readings.eval.minWordsError,
     isAlreadyEvaluated,
+    isPendingSync,
     isSubmitting,
     isValidId,
     readingId,

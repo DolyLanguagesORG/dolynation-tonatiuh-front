@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/context";
+import { useToast } from "@/context/toast-context";
 import {
   getReadingFlowDictionary,
   resolveReadingLanguage,
@@ -17,7 +18,23 @@ import {
   type ReadingDto,
   readingsService,
 } from "@/lib";
-import { getOfflineReading, saveOfflineReading } from "@/lib/offline";
+import {
+  enqueueOperation,
+  explanationResultToGlossaryEntry,
+  getOfflineReading,
+  isOfflineConnectivityFailure,
+  listPendingOperations,
+  normalizeLookupWord,
+  OFFLINE_CHANGED_EVENT,
+  OFFLINE_SYNCED_EVENT,
+  type OfflineSyncedEventDetail,
+  type OutboxItem,
+  removeOfflineReading,
+  removeOperation,
+  saveOfflineReading,
+  upsertOfflineReadingExplanation,
+  warmOfflineWorkerPages,
+} from "@/lib/offline";
 
 export type ReadingDrawerTab = "explanation" | "glossary";
 
@@ -42,89 +59,25 @@ function toExplanationResult(
   };
 }
 
-function toGlossaryEntry(
-  result: ExplanationResultDto,
-  contextSentence: string | null,
-): GlossaryEntryDto | null {
-  if (typeof result.id !== "number") return null;
-  const now = new Date().toISOString();
-  const normalizedWord = result.word.trim().replace(/\s+/g, " ").toLowerCase();
-  return {
-    id: result.id,
-    readingId: result.reading.id,
-    readingTitle: result.reading.title,
-    readingAvailable: result.reading.deletedAt === null,
-    word: result.word,
-    normalizedWord,
-    entryType: result.entryType,
-    language: result.language,
-    difficulty: result.difficulty,
-    context: contextSentence,
-    literalMeaning: result.literalMeaning,
-    explanation: result.explanation,
-    wordBreakdown: result.wordBreakdown,
-    otherWaysToSay: result.otherWaysToSay,
-    otherContexts: result.otherContexts,
-    isSaved: result.isSaved,
-    savedAt: result.isSaved ? now : null,
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
-const SW_CACHE_ACK_TIMEOUT_MS = 8_000;
-
-/**
- * Envía `DOLY_CACHE_PAGE` al Service Worker y espera opcionalmente su acuse
- * mediante `MessageChannel` con límite de tiempo para no bloquear la UI.
- */
-function postCachePageToWorker(
-  worker: ServiceWorker,
-  url: string,
-  awaitAck: boolean,
-): Promise<void> {
-  if (!awaitAck || typeof MessageChannel === "undefined") {
-    worker.postMessage({ type: "DOLY_CACHE_PAGE", url });
-    return Promise.resolve();
-  }
-
-  return new Promise<void>((resolve) => {
-    const channel = new MessageChannel();
-    const timer = window.setTimeout(() => {
-      channel.port1.onmessage = null;
-      resolve();
-    }, SW_CACHE_ACK_TIMEOUT_MS);
-
-    channel.port1.onmessage = () => {
-      window.clearTimeout(timer);
-      resolve();
-    };
-
-    try {
-      worker.postMessage({ type: "DOLY_CACHE_PAGE", url }, [channel.port2]);
-    } catch {
-      window.clearTimeout(timer);
-      resolve();
-    }
-  });
-}
-
 /**
  * Hook de datos e interactividad contextual para la vista de Lectura (`/readings/[id]`).
- * Conecta selección de palabras/oraciones, caché por lectura y glosario persistente en PostgreSQL.
+ * Conecta selección de palabras/oraciones, caché local, cola offline de palabras IA y glosario.
  */
 export function useReadingDetail(rawId: string) {
   const { locale } = useLocale();
   const { user, isAuthenticated } = useAuth();
+  const toast = useToast();
 
   const readingId = Number(rawId);
   const isValidId = Number.isInteger(readingId) && readingId > 0;
+  const userId = user?.id ?? "me";
 
   const [reading, setReading] = useState<ReadingDto | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isOffline, setIsOffline] = useState(false);
   const [isSavedOffline, setIsSavedOffline] = useState(false);
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   const [fontScale, setFontScale] = useState<0 | 1 | 2>(1);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -136,6 +89,8 @@ export function useReadingDetail(rawId: string) {
   const [consultedEntries, setConsultedEntries] = useState<GlossaryEntryDto[]>(
     [],
   );
+  const [queuedWords, setQueuedWords] = useState<OutboxItem[]>([]);
+  const [isSelectedWordQueued, setIsSelectedWordQueued] = useState(false);
   const [deepExplanation, setDeepExplanation] = useState<string | null>(null);
   const [isExplaining, setIsExplaining] = useState(false);
   const [isSavingGlossary, setIsSavingGlossary] = useState(false);
@@ -148,9 +103,51 @@ export function useReadingDetail(rawId: string) {
     [readingLanguage],
   );
 
+  const loadQueuedWords = useCallback(async () => {
+    if (!isAuthenticated || !isValidId) {
+      return [];
+    }
+    const items = await listPendingOperations(userId);
+    return items.filter(
+      (item) => item.type === "explanation" && item.readingId === readingId,
+    );
+  }, [isAuthenticated, isValidId, readingId, userId]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !isValidId || typeof window === "undefined") {
+      return;
+    }
+
+    let active = true;
+    const syncQueuedWords = () => {
+      void loadQueuedWords().then((matching) => {
+        if (active) {
+          setQueuedWords(matching);
+        }
+      });
+    };
+    const handleSynced = (event: Event) => {
+      const custom = event as CustomEvent<OfflineSyncedEventDetail>;
+      syncQueuedWords();
+      if (custom.detail?.readingIds?.includes(readingId)) {
+        setIsSelectedWordQueued(false);
+        setRefreshNonce((prev) => prev + 1);
+      }
+    };
+
+    syncQueuedWords();
+    window.addEventListener(OFFLINE_CHANGED_EVENT, syncQueuedWords);
+    window.addEventListener(OFFLINE_SYNCED_EVENT, handleSynced);
+    return () => {
+      active = false;
+      window.removeEventListener(OFFLINE_CHANGED_EVENT, syncQueuedWords);
+      window.removeEventListener(OFFLINE_SYNCED_EVENT, handleSynced);
+    };
+  }, [isAuthenticated, isValidId, loadQueuedWords, readingId]);
+
   const fetchKey =
     isAuthenticated && isValidId
-      ? `${user?.id ?? "me"}-reading-${readingId}`
+      ? `${userId}-reading-${readingId}-${refreshNonce}`
       : null;
   const isLoading = Boolean(fetchKey && loadedKey !== fetchKey);
 
@@ -174,13 +171,28 @@ export function useReadingDetail(rawId: string) {
         setIsOffline(false);
 
         if (readingRes.data) {
+          const loadedReading = readingRes.data;
           void saveOfflineReading({
-            reading: readingRes.data,
+            reading: loadedReading,
             explanations,
-            userId: user?.id ?? "me",
+            userId,
           }).then((saved) => {
             if (!cancelled && saved) {
               setIsSavedOffline(true);
+              const nextActionRoute =
+                loadedReading.status === "completed"
+                  ? `/readings/${loadedReading.id}/result`
+                  : `/readings/${loadedReading.id}/evaluate`;
+              void warmOfflineWorkerPages(
+                [
+                  "/",
+                  "/readings",
+                  "/offline",
+                  `/readings/${loadedReading.id}`,
+                  nextActionRoute,
+                ],
+                false,
+              );
             }
           });
         }
@@ -188,16 +200,8 @@ export function useReadingDetail(rawId: string) {
       .catch(async (err: unknown) => {
         if (cancelled) return;
 
-        const isNetworkFailure =
-          err instanceof ApiClientError &&
-          (err.isConnectivityError ||
-            err.status === 0 ||
-            err.code === "NETWORK_ERROR");
-        if (isNetworkFailure) {
-          const local = await getOfflineReading(
-            readingId,
-            user?.id ?? "me",
-          );
+        if (isOfflineConnectivityFailure(err)) {
+          const local = await getOfflineReading(readingId, userId);
           if (!cancelled && local) {
             setReading(local.reading);
             setConsultedEntries(local.explanations);
@@ -225,7 +229,7 @@ export function useReadingDetail(rawId: string) {
     return () => {
       cancelled = true;
     };
-  }, [fetchKey, locale, readingId, user?.id]);
+  }, [fetchKey, locale, readingId, userId]);
 
   const paragraphs = useMemo(() => {
     if (!reading?.content) return [];
@@ -252,7 +256,7 @@ export function useReadingDetail(rawId: string) {
       const cleaned = cleanLookupSelection(rawSelection);
       if (!cleaned || !isValidId) return;
 
-      const normalized = cleaned.replace(/\s+/g, " ").toLowerCase();
+      const normalized = normalizeLookupWord(cleaned);
       const trimmedContext = sentenceContext?.trim() || null;
 
       setIsDrawerOpen(true);
@@ -261,10 +265,11 @@ export function useReadingDetail(rawId: string) {
       setSelectedContext(trimmedContext);
       setDeepExplanation(null);
       setExplainError(null);
+      setIsSelectedWordQueued(false);
 
       if (!forceRefresh && reading) {
         const cachedLocal = consultedEntries.find(
-          (entry) => entry.normalizedWord === normalized,
+          (entry) => normalizeLookupWord(entry.word) === normalized,
         );
         if (cachedLocal) {
           if (!trimmedContext && cachedLocal.context) {
@@ -274,6 +279,20 @@ export function useReadingDetail(rawId: string) {
           setIsExplaining(false);
           return;
         }
+      }
+
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        await enqueueOperation({
+          type: "explanation",
+          readingId,
+          userId,
+          payload: { word: cleaned, context: trimmedContext },
+        });
+        setActiveExplanation(null);
+        setIsSelectedWordQueued(true);
+        setIsExplaining(false);
+        setQueuedWords(await loadQueuedWords());
+        return;
       }
 
       setActiveExplanation(null);
@@ -287,24 +306,43 @@ export function useReadingDetail(rawId: string) {
         });
         const payload = res.data;
         setActiveExplanation(payload);
+        setIsSelectedWordQueued(false);
         if (payload.reading) {
           setReading(payload.reading);
         }
-        const entry = toGlossaryEntry(payload, trimmedContext);
+        const entry = explanationResultToGlossaryEntry(payload, trimmedContext);
         if (entry) {
           setConsultedEntries((prev) => {
             const withoutSame = prev.filter(
-              (item) => item.normalizedWord !== entry.normalizedWord,
+              (item) => normalizeLookupWord(item.word) !== entry.normalizedWord,
             );
             return [entry, ...withoutSame];
           });
+          void upsertOfflineReadingExplanation({
+            readingId,
+            userId,
+            entry,
+          });
         }
       } catch (err: unknown) {
-        setExplainError(
-          err instanceof ApiClientError
-            ? err.getUserMessage(readingLanguage)
-            : flowT.readings.errors.explainFailed,
-        );
+        if (isOfflineConnectivityFailure(err)) {
+          await enqueueOperation({
+            type: "explanation",
+            readingId,
+            userId,
+            payload: { word: cleaned, context: trimmedContext },
+          });
+          setActiveExplanation(null);
+          setExplainError(null);
+          setIsSelectedWordQueued(true);
+          setQueuedWords(await loadQueuedWords());
+        } else {
+          setExplainError(
+            err instanceof ApiClientError
+              ? err.getUserMessage(readingLanguage)
+              : flowT.readings.errors.explainFailed,
+          );
+        }
       } finally {
         setIsExplaining(false);
       }
@@ -313,10 +351,29 @@ export function useReadingDetail(rawId: string) {
       consultedEntries,
       flowT.readings.errors.explainFailed,
       isValidId,
+      loadQueuedWords,
       reading,
       readingId,
       readingLanguage,
+      userId,
     ],
+  );
+
+  const cancelQueuedWord = useCallback(
+    async (operationId: string) => {
+      const target = queuedWords.find((item) => item.id === operationId);
+      await removeOperation(operationId);
+      if (
+        target &&
+        selectedWord &&
+        normalizeLookupWord(String(target.payload.word ?? "")) ===
+          normalizeLookupWord(selectedWord)
+      ) {
+        setIsSelectedWordQueued(false);
+      }
+      setQueuedWords(await loadQueuedWords());
+    },
+    [loadQueuedWords, queuedWords, selectedWord],
   );
 
   const openCachedEntry = useCallback(
@@ -328,6 +385,7 @@ export function useReadingDetail(rawId: string) {
       setSelectedContext(entry.context);
       setDeepExplanation(null);
       setExplainError(null);
+      setIsSelectedWordQueued(false);
       setIsExplaining(false);
       setActiveExplanation(toExplanationResult(entry, reading));
     },
@@ -373,6 +431,7 @@ export function useReadingDetail(rawId: string) {
     setActiveExplanation(null);
     setDeepExplanation(null);
     setExplainError(null);
+    setIsSelectedWordQueued(false);
   }, []);
 
   const openGlossaryDrawer = useCallback(
@@ -395,7 +454,42 @@ export function useReadingDetail(rawId: string) {
       setIsSavingGlossary(true);
       setExplainError(null);
 
+      const applyOptimistic = async (): Promise<void> => {
+        const existing = consultedEntries.find((item) => item.id === entryId);
+        const now = new Date().toISOString();
+        setActiveExplanation((prev) =>
+          prev && prev.id === entryId ? { ...prev, isSaved: targetState } : prev,
+        );
+        if (existing) {
+          const updated: GlossaryEntryDto = {
+            ...existing,
+            isSaved: targetState,
+            savedAt: targetState ? now : null,
+            updatedAt: now,
+          };
+          setConsultedEntries((prev) =>
+            prev.map((item) => (item.id === entryId ? updated : item)),
+          );
+          await upsertOfflineReadingExplanation({
+            readingId,
+            userId,
+            entry: updated,
+          });
+        }
+        await enqueueOperation({
+          type: "glossary",
+          readingId,
+          userId,
+          payload: { explanationId: entryId, isSaved: targetState },
+        });
+        toast.info(flowT.readings.glossaryToggleQueuedNotice);
+      };
+
       try {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          await applyOptimistic();
+          return;
+        }
         const res = await readingsService.toggleGlossarySave(entryId, {
           isSaved: targetState,
         });
@@ -413,17 +507,35 @@ export function useReadingDetail(rawId: string) {
           if (!exists) return [updated, ...prev];
           return prev.map((item) => (item.id === updated.id ? updated : item));
         });
+        void upsertOfflineReadingExplanation({
+          readingId,
+          userId,
+          entry: updated,
+        });
       } catch (err: unknown) {
-        setExplainError(
-          err instanceof ApiClientError
-            ? err.getUserMessage(readingLanguage)
-            : flowT.readings.errors.glossaryUpdateFailed,
-        );
+        if (isOfflineConnectivityFailure(err)) {
+          await applyOptimistic();
+        } else {
+          setExplainError(
+            err instanceof ApiClientError
+              ? err.getUserMessage(readingLanguage)
+              : flowT.readings.errors.glossaryUpdateFailed,
+          );
+        }
       } finally {
         setIsSavingGlossary(false);
       }
     },
-    [flowT.readings.errors.glossaryUpdateFailed, isSavingGlossary, readingLanguage],
+    [
+      consultedEntries,
+      flowT.readings.errors.glossaryUpdateFailed,
+      flowT.readings.glossaryToggleQueuedNotice,
+      isSavingGlossary,
+      readingId,
+      readingLanguage,
+      toast,
+      userId,
+    ],
   );
 
   const toggleSaveCurrent = useCallback(async () => {
@@ -441,48 +553,39 @@ export function useReadingDetail(rawId: string) {
 
   /**
    * Guarda explícitamente la lectura en IndexedDB y pide al Service Worker
-   * cachear la ruta de lectura y su pantalla de evaluación para uso sin red.
+   * cachear lectura, evaluación y resultado para uso completo sin red.
    */
   const saveForOffline = useCallback(async (): Promise<boolean> => {
     if (!reading) return false;
     const saved = await saveOfflineReading({
       reading,
       explanations: consultedEntries,
-      userId: user?.id ?? "me",
+      userId,
     });
     if (!saved) {
       return false;
     }
 
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      try {
-        const registration = await Promise.race([
-          navigator.serviceWorker.ready,
-          new Promise<null>((resolve) =>
-            window.setTimeout(() => resolve(null), SW_CACHE_ACK_TIMEOUT_MS),
-          ),
-        ]);
-        const worker = registration?.active;
-        if (worker) {
-          const baseOrigin = window.location.origin;
-          const detailUrl = `${baseOrigin}/readings/${reading.id}`;
-          const evaluateUrl = `${baseOrigin}/readings/${reading.id}/evaluate`;
-          void postCachePageToWorker(worker, `${baseOrigin}/`, false);
-          void postCachePageToWorker(worker, `${baseOrigin}/readings`, false);
-          void postCachePageToWorker(worker, `${baseOrigin}/offline`, false);
-          await Promise.all([
-            postCachePageToWorker(worker, detailUrl, true),
-            postCachePageToWorker(worker, evaluateUrl, true),
-          ]);
-        }
-      } catch {
-        // El caché HTTP se poblará al visitar las rutas.
-      }
-    }
+    void warmOfflineWorkerPages(["/", "/readings", "/offline"], false);
+    await warmOfflineWorkerPages(
+      [
+        `/readings/${reading.id}`,
+        `/readings/${reading.id}/evaluate`,
+        `/readings/${reading.id}/result`,
+      ],
+      true,
+    );
 
     setIsSavedOffline(true);
     return true;
-  }, [consultedEntries, reading, user?.id]);
+  }, [consultedEntries, reading, userId]);
+
+  /** Quita la copia local de esta lectura del almacenamiento del dispositivo. */
+  const removeOfflineCopy = useCallback(async (): Promise<void> => {
+    if (!reading) return;
+    await removeOfflineReading(reading.id, userId);
+    setIsSavedOffline(false);
+  }, [reading, userId]);
 
   const pronounceText = useCallback(
     (textToSpeak: string) => {
@@ -517,9 +620,13 @@ export function useReadingDetail(rawId: string) {
     isOffline,
     isSavedOffline,
     saveForOffline,
+    removeOfflineCopy,
     flowT,
     paragraphs,
     consultedEntries,
+    queuedWords,
+    isSelectedWordQueued,
+    cancelQueuedWord,
     errorMessage,
     fontScale,
     decreaseFontScale,

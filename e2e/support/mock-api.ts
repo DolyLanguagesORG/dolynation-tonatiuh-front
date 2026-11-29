@@ -300,6 +300,7 @@ function okResponse(route: Route, data: unknown, status = 200) {
 
 export interface MockBackendHandle {
   state: {
+    offline: boolean;
     user: MockUserState | null;
     sessionActive: boolean;
     accessRequestsEnabled: boolean;
@@ -392,6 +393,7 @@ export async function attachMockBackend(
       : []);
 
   const state: MockBackendHandle["state"] = {
+    offline: false,
     user: config.initialAuthenticated ? defaultUser : null,
     sessionActive: Boolean(config.initialAuthenticated),
     accessRequestsEnabled,
@@ -505,7 +507,12 @@ export async function attachMockBackend(
     };
   };
 
-  await page.route("**/api/v1/**", async (route) => {
+  await context.route("**/api/v1/**", async (route) => {
+    if (state.offline) {
+      await route.abort("internetdisconnected");
+      return;
+    }
+
     const req = route.request();
     const method = req.method().toUpperCase();
     const reqUrl = new URL(req.url());

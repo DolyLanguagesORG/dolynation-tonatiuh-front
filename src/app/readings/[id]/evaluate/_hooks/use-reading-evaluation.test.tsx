@@ -7,15 +7,24 @@ const mockReplace = jest.fn();
 const mockReloadAccountState = jest.fn().mockResolvedValue(undefined);
 const mockGetOfflineReading = jest.fn();
 const mockEnqueueOperation = jest.fn();
+const mockListPendingOperations = jest.fn().mockResolvedValue([]);
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace }),
 }));
 
-jest.mock("@/lib/offline", () => ({
-  getOfflineReading: (...args: unknown[]) => mockGetOfflineReading(...args),
-  enqueueOperation: (...args: unknown[]) => mockEnqueueOperation(...args),
-}));
+jest.mock("@/lib/offline", () => {
+  const actual = jest.requireActual<typeof import("@/lib/offline")>(
+    "@/lib/offline",
+  );
+  return {
+    ...actual,
+    getOfflineReading: (...args: unknown[]) => mockGetOfflineReading(...args),
+    enqueueOperation: (...args: unknown[]) => mockEnqueueOperation(...args),
+    listPendingOperations: (...args: unknown[]) =>
+      mockListPendingOperations(...args),
+  };
+});
 
 jest.mock("@/context", () => ({
   useAuth: () => ({

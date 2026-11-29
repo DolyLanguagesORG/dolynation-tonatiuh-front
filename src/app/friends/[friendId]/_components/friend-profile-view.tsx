@@ -43,6 +43,7 @@ import {
   type FriendReadingDetailDto,
   getDifficultyMeta,
 } from "@/lib";
+import { useOnlineStatus } from "@/lib/offline";
 
 const PROFILE_TABS: readonly FriendProfileTab[] = [
   "readings",
@@ -244,6 +245,7 @@ function FriendProfileContent({
   friendIdParam: string;
   initialTab?: FriendProfileTab;
 }) {
+  const isOnline = useOnlineStatus();
   const profile = useFriendProfile(friendIdParam, initialTab);
   const { t, locale } = profile;
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -392,7 +394,23 @@ function FriendProfileContent({
         {t.friends.profile.privacyBannerBody}
       </Alert>
 
-      {profile.isLoading ? (
+      {!isOnline ? (
+        <EmptyState
+          icon="globe"
+          title={t.offline.onlineOnlyTitle}
+          description={t.offline.friendsOnlineOnlyDescription}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <ActionLink href="/readings" variant="primary" size="sm">
+                {t.offline.openReadingsLink}
+              </ActionLink>
+              <ActionLink href="/glossary" variant="secondary" size="sm">
+                {t.offline.openGlossaryLink}
+              </ActionLink>
+            </div>
+          }
+        />
+      ) : profile.isLoading ? (
         <SkeletonCard lines={5} label={t.friends.common.loadingLabel} />
       ) : profile.loadError ? (
         <Alert variant="error" title={t.friends.profile.invalidIdTitle}>

@@ -6,18 +6,20 @@
  * existe (SSR, modo privado de algunos navegadores, permisos negados),
  * las funciones resuelven `null` o no hacen nada, en vez de romper la app.
  *
- * La base se llama `doly-offline` y tiene dos almacenes:
+ * La base se llama `doly-offline` y tiene tres almacenes:
  *
- *   - `readings`: las lecturas guardadas para leer sin red.
+ *   - `readings`: las lecturas (y sus resultados/explicaciones) guardadas para leer sin red.
+ *   - `glossary`: las entradas del glosario personal descargadas para estudiar sin red.
  *   - `outbox`:   las operaciones pendientes de subir.
  *
- * Ambas se borran al cerrar sesion (ver `clearOfflineData`).
+ * Todos se borran al cerrar sesion (ver `clearOfflineData`).
  */
 
 export const DB_NAME = "doly-offline";
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const STORE_READINGS = "readings";
+export const STORE_GLOSSARY = "glossary";
 export const STORE_OUTBOX = "outbox";
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -56,6 +58,9 @@ function openDatabase(): Promise<IDBDatabase | null> {
         if (!db.objectStoreNames.contains(STORE_READINGS)) {
           db.createObjectStore(STORE_READINGS, { keyPath: "id" });
         }
+        if (!db.objectStoreNames.contains(STORE_GLOSSARY)) {
+          db.createObjectStore(STORE_GLOSSARY, { keyPath: "id" });
+        }
         if (!db.objectStoreNames.contains(STORE_OUTBOX)) {
           db.createObjectStore(STORE_OUTBOX, { keyPath: "id" });
         }
@@ -72,7 +77,8 @@ function openDatabase(): Promise<IDBDatabase | null> {
 function toPromise<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB: la peticion fallo"));
+    request.onerror = () =>
+      reject(request.error ?? new Error("IndexedDB: la peticion fallo"));
   });
 }
 
@@ -90,7 +96,10 @@ export async function put<T>(storeName: string, value: T): Promise<boolean> {
 }
 
 /** Lee un registro por clave. */
-export async function get<T>(storeName: string, key: IDBValidKey): Promise<T | null> {
+export async function get<T>(
+  storeName: string,
+  key: IDBValidKey,
+): Promise<T | null> {
   const db = await openDatabase();
   if (!db) return null;
   try {
@@ -114,7 +123,10 @@ export async function getAll<T>(storeName: string): Promise<T[]> {
 }
 
 /** Borra un registro por clave. */
-export async function remove(storeName: string, key: IDBValidKey): Promise<boolean> {
+export async function remove(
+  storeName: string,
+  key: IDBValidKey,
+): Promise<boolean> {
   const db = await openDatabase();
   if (!db) return false;
   try {

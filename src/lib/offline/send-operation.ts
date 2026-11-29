@@ -1,31 +1,32 @@
 import { readingsService } from "@/lib";
-import type { OutboxItem } from "@/lib/offline/types";
+import type { OutboxItem, SyncedOperationOutcome } from "@/lib/offline/types";
 
 /**
- * Envia una operacion de la cola al backend.
+ * Envia una operacion de la cola al backend y devuelve la respuesta para
+ * actualizar el almacenamiento local y notificar al usuario.
  *
- * El `id` de la operacion viaja como **clave de idempotencia**
- * (`idempotency-key`): si el envio se corta a mitad y se reintenta, el
- * servidor ve que ya la recibio y no la repite (importa: la IA no evalua
- * dos veces la misma respuesta).
- *
- * El backend todavia no acepta esa clave (es el PR pendiente del backend);
- * mientras tanto, la cabecera viaja igualmente y no rompe nada.
+ * El `id` de la operacion viaja como **clave de idempotencia** (`idempotency-key`).
  */
-export async function sendOfflineOperation(item: OutboxItem): Promise<void> {
+export async function sendOfflineOperation(
+  item: OutboxItem,
+): Promise<SyncedOperationOutcome> {
   const idempotencyKey = { headers: { "idempotency-key": item.id } };
 
   switch (item.type) {
     case "evaluate": {
-      await readingsService.evaluate(
+      const response = await readingsService.evaluate(
         item.readingId,
         { userResponse: String(item.payload.userResponse ?? "") },
         idempotencyKey,
       );
-      return;
+      return {
+        item,
+        type: "evaluate",
+        evaluation: response.data ?? null,
+      };
     }
     case "explanation": {
-      await readingsService.explain(
+      const response = await readingsService.explain(
         item.readingId,
         {
           word: String(item.payload.word ?? ""),
@@ -35,20 +36,25 @@ export async function sendOfflineOperation(item: OutboxItem): Promise<void> {
         },
         idempotencyKey,
       );
-      return;
+      return {
+        item,
+        type: "explanation",
+        explanation: response.data ?? null,
+      };
     }
     case "glossary": {
-      // El identificador de la explicacion (no el de la lectura).
-      await readingsService.toggleGlossarySave(
+      const response = await readingsService.toggleGlossarySave(
         Number(item.payload.explanationId ?? 0),
         { isSaved: Boolean(item.payload.isSaved) },
         idempotencyKey,
       );
-      return;
+      return {
+        item,
+        type: "glossary",
+        entry: response.data ?? null,
+      };
     }
     default: {
-      // Un tipo que no se conoce: se marca como fallido en vez de dejarlo
-      // en la cola para siempre.
       throw new Error(`Operacion offline de tipo desconocido: ${item.type}`);
     }
   }

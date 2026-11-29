@@ -5,7 +5,27 @@
     "description": "No se pudo contactar con el servidor. Las historias que ya descargaste siguen disponibles en este dispositivo.",
     "retry": "Reintentar",
     "pending": "Lo que hiciste sin conexión se enviará solo al volver la red.",
-    "savedReadingsTitle": "Lecturas guardadas en este dispositivo"
+    "savedReadingsTitle": "Lecturas guardadas en este dispositivo",
+    "bannerOffline": "Sin conexión — tus lecturas y glosario descargados siguen disponibles.",
+    "bannerOfflineWithQueue": "Sin conexión · {count} pendiente(s) por sincronizar al reconectar.",
+    "bannerSyncing": "Sincronizando {count} operación(es) pendiente(s)...",
+    "openReadingsLink": "Mis lecturas",
+    "openGlossaryLink": "Glosario",
+    "savedGlossaryLink": "Abrir glosario guardado",
+    "pendingQueueSummary": "Tienes {count} operación(es) en cola esperando conexión.",
+    "syncEvaluatedTitle": "Lectura evaluada",
+    "syncEvaluatedMessage": "«{title}» ya fue evaluada por la IA ({score}/100).",
+    "syncEvaluatedNoScoreMessage": "«{title}» ya fue evaluada por la IA.",
+    "viewResultAction": "Ver resultado",
+    "syncExplanationsTitle": "Explicaciones listas",
+    "syncExplanationsOne": "Se consultó 1 palabra con IA. Ya puedes revisarla y guardarla en tu glosario.",
+    "syncExplanationsMany": "Se consultaron {count} palabras con IA. Ya puedes revisarlas y guardarlas en tu glosario.",
+    "reviewGlossaryAction": "Revisar y guardar",
+    "syncGlossarySavedMessage": "Cambios del glosario sincronizados.",
+    "onlineOnlyTitle": "Requiere conexión a internet",
+    "friendsOnlineOnlyDescription": "Amigos, solicitudes y rachas en vivo requieren conexión. Las lecturas compartidas o de racha que ya descargaste siguen disponibles en Mis lecturas.",
+    "generateOnlineOnlyDescription": "Generar nuevas lecturas con IA requiere conexión. Mientras tanto puedes leer y contestar tus lecturas descargadas.",
+    "profileOnlineOnlyDescription": "Editar tu perfil, preferencias o suscripción requiere conexión a internet."
   },
   "languages": {
     "es": "Español",
@@ -887,7 +907,10 @@
       "maxWordsError": "Tu resumen supera el límite máximo de {max} palabras. Recórtalo antes de enviarlo.",
       "maxCharsError": "Tu resumen supera el límite máximo de {max} caracteres.",
       "doNotReloadEvaluatingNotice": "No recargues ni salgas de esta página mientras la IA evalúa tu resumen.",
-      "alreadyEvaluatedNotice": "Esta lectura ya fue evaluada. Redirigiendo a tus resultados..."
+      "alreadyEvaluatedNotice": "Esta lectura ya fue evaluada. Redirigiendo a tus resultados...",
+      "queuedForSyncTitle": "Respuesta en cola para evaluación",
+      "queuedForSyncDescription": "Tu respuesta quedó guardada sin conexión. En cuanto vuelva el internet se enviará a la IA y te avisaremos para ver tu resultado.",
+      "queuedForSyncButton": "En cola esperando conexión"
     },
     "result": {
       "completedBadge": "• EVALUACIÓN COMPLETADA",
@@ -965,7 +988,15 @@
     "originFriendStreakBadge": "Racha con amigo",
     "downloadForOfflineButton": "Descargar para leer sin conexión",
     "downloadedForOfflineButton": "Guardada en este dispositivo",
-    "offlineModeBadge": "SIN CONEXIÓN"
+    "offlineModeBadge": "SIN CONEXIÓN",
+    "removeOfflineCopyButton": "Quitar de este dispositivo",
+    "downloadedBadge": "En dispositivo",
+    "pendingSyncBadge": "Envío pendiente",
+    "wordQueuedOfflineTitle": "Consulta guardada en cola",
+    "wordQueuedOfflineDescription": "Sin conexión: «{word}» se enviará a la IA al recuperar internet y podrás guardarla en tu glosario.",
+    "drawerQueuedSectionTitle": "Pendientes de consultar con IA",
+    "drawerCancelQueuedAria": "Quitar palabra de la cola",
+    "glossaryToggleQueuedNotice": "Cambio guardado en cola para sincronizar al reconectar."
   },
   "readingCard": {
     "feedbackButton": "FEEDBACK",
@@ -1027,7 +1058,13 @@
     "loadErrorFallback": "No fue posible cargar el glosario personal.",
     "updateErrorFallback": "No se pudo actualizar esta entrada del glosario.",
     "deleteFromSavedSuccess": "\"{term}\" se quitó de tus guardados.",
-    "saveSuccess": "\"{term}\" se guardó en tu glosario personal."
+    "saveSuccess": "\"{term}\" se guardó en tu glosario personal.",
+    "downloadForOfflineButton": "Descargar para leer sin conexión",
+    "downloadedForOfflineButton": "Guardado en este dispositivo",
+    "removeOfflineCopyButton": "Quitar de este dispositivo",
+    "offlineModeBadge": "SIN CONEXIÓN",
+    "offlineNotDownloadedDescription": "No hay una copia local de tu glosario en este dispositivo. Cuando tengas conexión, pulsa «Descargar para leer sin conexión».",
+    "pendingWordsBanner": "Tienes {count} consulta(s) de palabras esperando conexión para analizarse con IA."
   },
   "designSystem": {
     "eyebrow": "[ARQUITECTURA UI] / BIBLIOTECA ESTANDARIZADA",

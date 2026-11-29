@@ -5,6 +5,20 @@ import type { ReactNode } from "react";
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
+const mockListOfflineGlossary = jest.fn().mockResolvedValue([]);
+const mockListOfflineReadings = jest.fn().mockResolvedValue([]);
+const mockIsOfflineGlossaryEnabled = jest.fn().mockReturnValue(false);
+const mockEnqueueOperation = jest.fn().mockResolvedValue({
+  id: "op-gloss-1",
+  seq: 1,
+  type: "glossary",
+  readingId: 101,
+  userId: 7,
+  payload: { explanationId: 1, isSaved: false },
+  createdAt: "2026-11-29T00:00:00.000Z",
+  attempts: 0,
+});
+const mockUpsertOfflineReadingExplanation = jest.fn().mockResolvedValue(undefined);
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace }),
@@ -101,9 +115,32 @@ jest.mock("@/context", () => ({
   }),
 }));
 
+jest.mock("@/lib/offline", () => {
+  const actual = jest.requireActual<typeof import("@/lib/offline")>(
+    "@/lib/offline",
+  );
+  return {
+    ...actual,
+    listOfflineGlossary: (...args: unknown[]) =>
+      mockListOfflineGlossary(...args),
+    listOfflineReadings: (...args: unknown[]) =>
+      mockListOfflineReadings(...args),
+    isOfflineGlossaryEnabled: (...args: unknown[]) =>
+      mockIsOfflineGlossaryEnabled(...args),
+    enqueueOperation: (...args: unknown[]) => mockEnqueueOperation(...args),
+    upsertOfflineReadingExplanation: (...args: unknown[]) =>
+      mockUpsertOfflineReadingExplanation(...args),
+  };
+});
+
 import { GlossaryView } from "@/app/glossary/_components/glossary-view";
 import { LocaleProvider } from "@/i18n";
-import { type GlossaryEntryDto, readingsService } from "@/lib";
+import {
+  ApiClientError,
+  ErrorCode,
+  type GlossaryEntryDto,
+  readingsService,
+} from "@/lib";
 
 function Wrapper({ children }: { children: ReactNode }) {
   return <LocaleProvider initialLocale="es">{children}</LocaleProvider>;
@@ -369,5 +406,46 @@ describe("GlossaryView per-card immersion, plan language filters & deleted-readi
       screen.getByRole("heading", { name: "Glossario e Aiuti Contestuali" }),
     ).toBeVisible();
     expect(within(englishCardIt).getByText("Literal sense")).toBeVisible();
+  });
+
+  it("loads local glossary offline when saved and queues favorite toggles without network error", async () => {
+    jest.spyOn(readingsService, "getGlossary").mockRejectedValueOnce(
+      new ApiClientError({
+        status: 0,
+        code: ErrorCode.NETWORK_ERROR,
+        message: "Offline",
+      }),
+    );
+    mockIsOfflineGlossaryEnabled.mockReturnValue(true);
+    mockListOfflineGlossary.mockResolvedValueOnce([EN_ACTIVE_ENTRY]);
+    mockListOfflineReadings.mockResolvedValueOnce([]);
+    jest.spyOn(readingsService, "toggleGlossarySave").mockRejectedValueOnce(
+      new ApiClientError({
+        status: 0,
+        code: ErrorCode.NETWORK_ERROR,
+        message: "Offline",
+      }),
+    );
+
+    render(<GlossaryView />, { wrapper: Wrapper });
+    const user = userEvent.setup();
+
+    const englishCard = (await screen.findByRole("heading", { name: "wrote" }))
+      .closest("article") as HTMLElement;
+    expect(screen.getByText("SIN CONEXIÓN")).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await user.click(
+      within(englishCard).getByRole("button", { name: "Remove from saved" }),
+    );
+
+    await waitFor(() => {
+      expect(mockEnqueueOperation).toHaveBeenCalledWith({
+        type: "glossary",
+        readingId: 101,
+        userId: 7,
+        payload: { explanationId: 1, isSaved: false },
+      });
+    });
   });
 });

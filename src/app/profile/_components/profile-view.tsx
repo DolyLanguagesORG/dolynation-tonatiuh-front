@@ -10,11 +10,13 @@ import {
   StripeCheckoutModal,
   StripeSetupMethodModal,
 } from "@/components/billing";
-import { Container, Eyebrow, SkeletonCard } from "@/components/ui";
+import { Alert, Container, Eyebrow, SkeletonCard } from "@/components/ui";
 import { formatMessage } from "@/i18n";
+import { useOnlineStatus } from "@/lib/offline";
 import { formatPlanPriceFromBillingConfig } from "@/lib/plan-presentation";
 
 function ProfileContent() {
+  const isOnline = useOnlineStatus();
   const data = useProfileData();
   const { t, locale } = data;
 
@@ -35,6 +37,12 @@ function ProfileContent() {
         </h1>
         <Eyebrow tone="heading">{t.profile.eyebrow}</Eyebrow>
       </div>
+
+      {!isOnline && (
+        <Alert variant="info" title={t.offline.onlineOnlyTitle}>
+          {t.offline.profileOnlineOnlyDescription}
+        </Alert>
+      )}
 
       {data.isLoading ? (
         <SkeletonCard lines={5} label={t.profile.loadingProfile} />
