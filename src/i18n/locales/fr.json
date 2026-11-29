@@ -1,4 +1,12 @@
 {
+  "offline": {
+    "eyebrow": "Hors connexion",
+    "title": "Pas de connexion",
+    "description": "Le serveur n'a pas répondu. Les histoires déjà téléchargées restent disponibles sur cet appareil.",
+    "retry": "Réessayer",
+    "pending": "Ce que vous avez fait hors ligne sera envoyé automatiquement au retour du réseau.",
+    "savedReadingsTitle": "Lectures enregistrées sur cet appareil"
+  },
   "languages": {
     "es": "Espagnol",
     "en": "Anglais",
@@ -9,6 +17,7 @@
     "editionBadge": "FR",
     "languageSwitcherLabel": "Langue de l'interface",
     "siteTitle": "DolyNation — Lecture Académique et Rétention par IA",
+    "appShortName": "DolyNation",
     "siteDescription": "Plateforme éditoriale minimaliste pour l'apprentissage des langues par la lecture compréhensive et l'évaluation contextuelle assistée par IA.",
     "ogImageAlt": "DolyNation — Plateforme éditoriale pour apprendre les langues par la lecture et l'IA",
     "seoKeywords": [
@@ -953,7 +962,10 @@
     "historyEyebrow": "[ARCHIVE ACADÉMIQUE] / HISTORIQUE",
     "loadHistoryErrorTitle": "Erreur lors du chargement de l'historique",
     "originFriendCopyBadge": "D'un ami",
-    "originFriendStreakBadge": "Série entre amis"
+    "originFriendStreakBadge": "Série entre amis",
+    "downloadForOfflineButton": "Télécharger pour lire hors connexion",
+    "downloadedForOfflineButton": "Enregistré sur cet appareil",
+    "offlineModeBadge": "HORS CONNEXION"
   },
   "readingCard": {
     "statusCompleted": "TERMINÉE",

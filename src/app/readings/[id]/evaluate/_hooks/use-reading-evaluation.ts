@@ -19,6 +19,7 @@ import {
   type ReadingDto,
   readingsService,
 } from "@/lib";
+import { enqueueOperation, getOfflineReading } from "@/lib/offline";
 
 const EVAL_DRAFT_PREFIX = "doly-eval-draft-";
 export const MIN_SUBMIT_WORDS = 15;
@@ -81,6 +82,7 @@ export function useReadingEvaluation(rawId: string) {
   const [responseText, setResponseText] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isPendingSync, setIsPendingSync] = useState(false);
   const [draftNotice, setDraftNotice] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -109,8 +111,32 @@ export function useReadingEvaluation(rawId: string) {
         }
         setLoadError(null);
       })
-      .catch((err: unknown) => {
+      .catch(async (err: unknown) => {
         if (cancelled) return;
+
+        const isNetworkFailure =
+          err instanceof ApiClientError &&
+          (err.isConnectivityError ||
+            err.status === 0 ||
+            err.code === "NETWORK_ERROR");
+        if (isNetworkFailure) {
+          const local = await getOfflineReading(
+            readingId,
+            user?.id ?? "me",
+          );
+          if (!cancelled && local) {
+            setReading(local.reading);
+            const savedDraft = readDraft(readingId);
+            if (savedDraft !== null && savedDraft.length > 0) {
+              setResponseText(savedDraft);
+            } else if (local.reading.userResponse) {
+              setResponseText(local.reading.userResponse);
+            }
+            setLoadError(null);
+            return;
+          }
+        }
+
         setReading(null);
         setLoadError(
           err instanceof ApiClientError
@@ -128,7 +154,7 @@ export function useReadingEvaluation(rawId: string) {
     return () => {
       cancelled = true;
     };
-  }, [fetchKey, locale, readingId]);
+  }, [fetchKey, locale, readingId, user?.id]);
 
   const wordCount = useMemo(() => countWords(responseText), [responseText]);
   const charCount = responseText.length;
@@ -142,7 +168,8 @@ export function useReadingEvaluation(rawId: string) {
   const isAlreadyEvaluated = Boolean(
     reading && (reading.status === "completed" || reading.score !== null),
   );
-  const hasUnsentDraft = !isAlreadyEvaluated && responseText.trim().length > 0;
+  const hasUnsentDraft =
+    !isAlreadyEvaluated && !isPendingSync && responseText.trim().length > 0;
 
   const evaluationAbortControllerRef = useRef<AbortController | null>(null);
   const evaluationCancelledRef = useRef(false);
@@ -281,6 +308,26 @@ export function useReadingEvaluation(rawId: string) {
         setIsSubmitting(false);
         return;
       }
+
+      const isNetworkFailure =
+        err instanceof ApiClientError &&
+        (err.isConnectivityError ||
+          err.status === 0 ||
+          err.code === "NETWORK_ERROR");
+      if (isNetworkFailure) {
+        await enqueueOperation({
+          type: "evaluate",
+          readingId,
+          userId: user?.id ?? "me",
+          payload: { userResponse: trimmed },
+        });
+        removeDraft(readingId);
+        setIsPendingSync(true);
+        setSubmitError(null);
+        setIsSubmitting(false);
+        return;
+      }
+
       setSubmitError(
         err instanceof ApiClientError
           ? err.getUserMessage(readingLanguage)
@@ -307,6 +354,7 @@ export function useReadingEvaluation(rawId: string) {
     reloadAccountState,
     responseText,
     router,
+    user?.id,
   ]);
 
   return {
@@ -330,6 +378,7 @@ export function useReadingEvaluation(rawId: string) {
     suggestedTerms,
     validationError,
     submitError,
+    isPendingSync,
     draftNotice,
     isSubmitting,
     updateResponseText,

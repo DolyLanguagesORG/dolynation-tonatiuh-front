@@ -1,9 +1,11 @@
+import { SerwistProvider } from "@serwist/turbopack/react";
 import { ThemeProvider } from "flowbite-react";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 
 import { SessionHistoryGuard } from "@/components/auth";
 import { AppShell } from "@/components/layout";
+import { OfflineSync } from "@/components/pwa/use-offline-sync";
 import { ToastViewport } from "@/components/ui";
 import { dolyFlowbiteTheme } from "@/components/ui/flowbite-theme";
 import {
@@ -63,6 +65,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     getRequestSiteUrl(),
   ]);
   const designSystemEnabled = isDesignSystemEnabled();
+  const disableServiceWorker = process.env.NEXT_PUBLIC_DISABLE_SW === "1";
   const dict = getDictionary(initialLocale);
   const structuredDataJson = JSON.stringify(
     buildSiteStructuredData(dict, initialLocale, siteUrl),
@@ -79,21 +82,29 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: structuredDataJson }}
         />
-        <ThemeProvider theme={dolyFlowbiteTheme}>
-          <LocaleProvider initialLocale={initialLocale}>
-            <ToastProvider>
-              <AuthProvider initialAuth={initialAuth}>
-                <NavigationGuardProvider>
-                  <SessionHistoryGuard />
-                  <AppShell designSystemEnabled={designSystemEnabled}>
-                    {children}
-                  </AppShell>
-                </NavigationGuardProvider>
-              </AuthProvider>
-              <ToastViewport />
-            </ToastProvider>
-          </LocaleProvider>
-        </ThemeProvider>
+        <SerwistProvider
+          swUrl="/serwist/sw.js"
+          disable={disableServiceWorker}
+          cacheOnNavigation={false}
+          reloadOnOnline={false}
+        >
+          <ThemeProvider theme={dolyFlowbiteTheme}>
+            <LocaleProvider initialLocale={initialLocale}>
+              <ToastProvider>
+                <AuthProvider initialAuth={initialAuth}>
+                  <OfflineSync />
+                  <NavigationGuardProvider>
+                    <SessionHistoryGuard />
+                    <AppShell designSystemEnabled={designSystemEnabled}>
+                      {children}
+                    </AppShell>
+                  </NavigationGuardProvider>
+                </AuthProvider>
+                <ToastViewport />
+              </ToastProvider>
+            </LocaleProvider>
+          </ThemeProvider>
+        </SerwistProvider>
       </body>
     </html>
   );

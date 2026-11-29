@@ -5,6 +5,13 @@ const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${PORT}`;
 const IS_LIVE_BACKEND = process.env.E2E_TARGET === "backend";
 
+// El modo offline necesita el build de producción: el service worker se
+// precachea en producción con rutas estáticas y assets compilados.
+const OFFLINE_PORT = Number(process.env.PLAYWRIGHT_OFFLINE_PORT ?? 3200);
+const OFFLINE_BASE_URL =
+  process.env.PLAYWRIGHT_OFFLINE_BASE_URL ??
+  `http://127.0.0.1:${OFFLINE_PORT}`;
+
 function resolveChromiumExecutablePath(): string | undefined {
   const fromEnv = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?.trim();
   if (fromEnv && fs.existsSync(fromEnv)) {
@@ -49,28 +56,56 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
-      testIgnore: IS_LIVE_BACKEND ? undefined : /live-backend\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], serviceWorkers: "block" },
+      // El modo offline va en su propio proyecto contra el build standalone.
+      testIgnore: [
+        ...(IS_LIVE_BACKEND ? [] : [/live-backend\.spec\.ts/]),
+        /offline.*\.spec\.ts/,
+      ],
+    },
+    {
+      // El modo offline contra el build de producción con el service worker activo.
+      name: "offline",
+      use: { ...devices["Desktop Chrome"], baseURL: OFFLINE_BASE_URL },
+      testMatch: /offline.*\.spec\.ts/,
     },
   ],
   webServer:
     process.env.PLAYWRIGHT_SKIP_WEBSERVER === "1"
       ? undefined
-      : {
-          command: `npx next dev --webpack --hostname 127.0.0.1 --port ${PORT}`,
-          env: {
-            ...process.env,
-            NODE_OPTIONS: [
-              process.env.NODE_OPTIONS,
-              "--dns-result-order=ipv4first",
-            ]
-              .filter(Boolean)
-              .join(" "),
-            NEXT_DIST_DIR:
-              process.env.PLAYWRIGHT_NEXT_DIST_DIR ?? ".next-playwright",
+      : [
+          {
+            command: `npx next dev --webpack --hostname 127.0.0.1 --port ${PORT}`,
+            env: {
+              ...process.env,
+              NODE_OPTIONS: [
+                process.env.NODE_OPTIONS,
+                "--dns-result-order=ipv4first",
+              ]
+                .filter(Boolean)
+                .join(" "),
+              NEXT_DIST_DIR:
+                process.env.PLAYWRIGHT_NEXT_DIST_DIR ?? ".next-playwright",
+              NEXT_PUBLIC_DISABLE_SW: "1",
+            },
+            url: `${BASE_URL}/login`,
+            reuseExistingServer: !process.env.CI,
+            timeout: 120_000,
           },
-          url: `${BASE_URL}/login`,
-          reuseExistingServer: !process.env.CI,
-          timeout: 120_000,
-        },
+          {
+            // El build `standalone` no incluye `public/` ni `.next/static`:
+            // se copian igual que en el Dockerfile antes de levantar server.js.
+            command:
+              "npm run build && rm -rf .next/standalone/public .next/standalone/.next/static && mkdir -p .next/standalone/public && cp -r public/. .next/standalone/public/ && cp -r .next/static .next/standalone/.next/static && node .next/standalone/server.js",
+            env: {
+              ...process.env,
+              PORT: String(OFFLINE_PORT),
+              HOSTNAME: "127.0.0.1",
+              NODE_ENV: "production",
+            },
+            url: `${OFFLINE_BASE_URL}/login`,
+            reuseExistingServer: !process.env.CI,
+            timeout: 240_000,
+          },
+        ],
 });

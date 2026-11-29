@@ -3,23 +3,33 @@ import type { MetadataRoute } from "next";
 import { dictionaries } from "@/i18n/dictionaries";
 import { SITE_NAME } from "@/lib/seo";
 
+/** Los datos del manifest, ya resueltos (para poder probarlos sin servidor). */
+export interface ManifestParams {
+  name: string;
+  shortName: string;
+  description: string;
+  locale: string;
+}
+
 /**
- * Manifiesto Web App (`/manifest.webmanifest`) para instalación, accesos directos
- * en escritorio/móvil y marcadores enriquecidos.
+ * Construye el manifiesto Web App (`/manifest.webmanifest`) para instalación en
+ * navegador de escritorio y dispositivo móvil, accesos directos y marcadores.
  */
-export default function manifest(): MetadataRoute.Manifest {
+export function buildManifest(params: ManifestParams): MetadataRoute.Manifest {
   return {
-    name: dictionaries.es.meta.siteTitle,
-    short_name: SITE_NAME,
-    description: dictionaries.es.meta.siteDescription,
+    id: "/",
+    name: params.name,
+    short_name: params.shortName,
+    description: params.description,
     start_url: "/",
     scope: "/",
     display: "standalone",
-    orientation: "portrait",
+    orientation: "any",
     background_color: "#fafafa",
     theme_color: "#0a0a0a",
-    lang: "es",
-    categories: ["education", "books"],
+    lang: params.locale,
+    dir: "ltr",
+    categories: ["education", "books", "productivity"],
     icons: [
       {
         src: "/icons/icon-192.png",
@@ -41,4 +51,16 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
   };
+}
+
+/**
+ * Manifiesto Web App (`/manifest.webmanifest`) servido estáticamente por Next.js.
+ */
+export default function manifest(): MetadataRoute.Manifest {
+  return buildManifest({
+    name: dictionaries.es.meta.siteTitle,
+    shortName: SITE_NAME,
+    description: dictionaries.es.meta.siteDescription,
+    locale: "es",
+  });
 }

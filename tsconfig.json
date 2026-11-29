@@ -4,7 +4,8 @@
     "lib": [
       "dom",
       "dom.iterable",
-      "esnext"
+      "esnext",
+      "webworker"
     ],
     "allowJs": true,
     "skipLibCheck": true,
@@ -40,6 +41,7 @@
   ],
   "exclude": [
     "node_modules",
-    ".next-playwright"
+    ".next-playwright",
+    "public/sw.js"
   ]
 }

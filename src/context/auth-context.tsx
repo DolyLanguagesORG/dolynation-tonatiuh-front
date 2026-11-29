@@ -43,6 +43,7 @@ import {
   fetchBillingConfigCached,
   peekCachedBillingConfig,
 } from "@/lib/hooks/use-billing-config";
+import { clearOfflineData } from "@/lib/offline";
 
 export type AuthStatus = AuthSessionStatus;
 export type { InitialAuthState };
@@ -1386,6 +1387,23 @@ export function AuthProvider({
     [],
   );
 
+  const clearLocalUserData = useCallback(async (): Promise<void> => {
+    const userId = user?.id ?? "me";
+    try {
+      await clearOfflineData(userId);
+    } catch {
+      // Si el almacenamiento local no está disponible, no hay datos que borrar.
+    }
+    try {
+      if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+        const registration = await navigator.serviceWorker.getRegistration();
+        registration?.active?.postMessage({ type: "DOLY_CLEAR_CACHES" });
+      }
+    } catch {
+      // Sin service worker activo: no hay caches que borrar.
+    }
+  }, [user?.id]);
+
   const logout = useCallback(async (): Promise<void> => {
     try {
       await authService.logout();
@@ -1395,8 +1413,9 @@ export function AuthProvider({
       clearSessionState({ preservePendingEmail: false });
       markLoggedOutBarrier();
       broadcastSessionEvent("logout");
+      void clearLocalUserData();
     }
-  }, [clearSessionState]);
+  }, [clearLocalUserData, clearSessionState]);
 
   const logoutAll = useCallback(async (): Promise<void> => {
     try {
@@ -1407,8 +1426,9 @@ export function AuthProvider({
       clearSessionState({ preservePendingEmail: false });
       markLoggedOutBarrier();
       broadcastSessionEvent("logout");
+      void clearLocalUserData();
     }
-  }, [clearSessionState]);
+  }, [clearLocalUserData, clearSessionState]);
 
   const isAuthenticated = status === "authenticated";
 

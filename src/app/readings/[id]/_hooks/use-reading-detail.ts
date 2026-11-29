@@ -17,6 +17,7 @@ import {
   type ReadingDto,
   readingsService,
 } from "@/lib";
+import { getOfflineReading, saveOfflineReading } from "@/lib/offline";
 
 export type ReadingDrawerTab = "explanation" | "glossary";
 
@@ -85,6 +86,8 @@ export function useReadingDetail(rawId: string) {
   const [reading, setReading] = useState<ReadingDto | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState(false);
+  const [isSavedOffline, setIsSavedOffline] = useState(false);
 
   const [fontScale, setFontScale] = useState<0 | 1 | 2>(1);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -125,14 +128,49 @@ export function useReadingDetail(rawId: string) {
     ])
       .then(([readingRes, explanationsRes]) => {
         if (cancelled) return;
+        const explanations = Array.isArray(explanationsRes?.data)
+          ? explanationsRes.data
+          : [];
         setReading(readingRes.data ?? null);
-        setConsultedEntries(
-          Array.isArray(explanationsRes?.data) ? explanationsRes.data : [],
-        );
+        setConsultedEntries(explanations);
         setErrorMessage(null);
+        setIsOffline(false);
+
+        if (readingRes.data) {
+          void saveOfflineReading({
+            reading: readingRes.data,
+            explanations,
+            userId: user?.id ?? "me",
+          }).then((saved) => {
+            if (!cancelled && saved) {
+              setIsSavedOffline(true);
+            }
+          });
+        }
       })
-      .catch((err: unknown) => {
+      .catch(async (err: unknown) => {
         if (cancelled) return;
+
+        const isNetworkFailure =
+          err instanceof ApiClientError &&
+          (err.isConnectivityError ||
+            err.status === 0 ||
+            err.code === "NETWORK_ERROR");
+        if (isNetworkFailure) {
+          const local = await getOfflineReading(
+            readingId,
+            user?.id ?? "me",
+          );
+          if (!cancelled && local) {
+            setReading(local.reading);
+            setConsultedEntries(local.explanations);
+            setErrorMessage(null);
+            setIsOffline(true);
+            setIsSavedOffline(true);
+            return;
+          }
+        }
+
         setReading(null);
         setConsultedEntries([]);
         setErrorMessage(
@@ -150,7 +188,7 @@ export function useReadingDetail(rawId: string) {
     return () => {
       cancelled = true;
     };
-  }, [fetchKey, locale, readingId]);
+  }, [fetchKey, locale, readingId, user?.id]);
 
   const paragraphs = useMemo(() => {
     if (!reading?.content) return [];
@@ -364,6 +402,40 @@ export function useReadingDetail(rawId: string) {
     [toggleGlossaryEntrySave],
   );
 
+  /**
+   * Guarda explícitamente la lectura en IndexedDB y pide al Service Worker
+   * cachear la ruta de lectura y su pantalla de evaluación para uso sin red.
+   */
+  const saveForOffline = useCallback(async (): Promise<boolean> => {
+    if (!reading) return false;
+    const saved = await saveOfflineReading({
+      reading,
+      explanations: consultedEntries,
+      userId: user?.id ?? "me",
+    });
+    if (saved) {
+      setIsSavedOffline(true);
+      if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+        navigator.serviceWorker.ready
+          .then((registration) => {
+            const baseOrigin = window.location.origin;
+            registration.active?.postMessage({
+              type: "DOLY_CACHE_PAGE",
+              url: `${baseOrigin}/readings/${reading.id}`,
+            });
+            registration.active?.postMessage({
+              type: "DOLY_CACHE_PAGE",
+              url: `${baseOrigin}/readings/${reading.id}/evaluate`,
+            });
+          })
+          .catch(() => {
+            // El caché HTTP se poblará al visitar las rutas.
+          });
+      }
+    }
+    return saved;
+  }, [consultedEntries, reading, user?.id]);
+
   const pronounceText = useCallback(
     (textToSpeak: string) => {
       if (
@@ -394,6 +466,9 @@ export function useReadingDetail(rawId: string) {
     isLoading,
     reading,
     readingLanguage,
+    isOffline,
+    isSavedOffline,
+    saveForOffline,
     flowT,
     paragraphs,
     consultedEntries,

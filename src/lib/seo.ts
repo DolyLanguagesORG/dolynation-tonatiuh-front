@@ -150,6 +150,9 @@ export function buildRootMetadata(
       title: SITE_NAME,
       statusBarStyle: "default",
     },
+    other: {
+      "mobile-web-app-capable": "yes",
+    },
     openGraph: {
       type: "website",
       siteName: SITE_NAME,

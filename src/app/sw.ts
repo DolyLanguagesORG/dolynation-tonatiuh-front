@@ -1,0 +1,194 @@
+/// <reference lib="esnext" />
+/// <reference lib="webworker" />
+
+import {
+  CacheableResponsePlugin,
+  CacheFirst,
+  ExpirationPlugin,
+  NetworkFirst,
+  NetworkOnly,
+  Serwist,
+} from "serwist";
+import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
+
+/**
+ * El service worker de DolyNation.
+ *
+ * Se compila con **@serwist** (el sucesor de `next-pwa`, abandonada en 2022).
+ * La parte critica —la estrategia de cache— esta escrita aqui, a mano y a la
+ * vista, en vez de delegarse en la receta por defecto.
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * LA REGLA QUE GOBIERNA ESTE FICHERO
+ *
+ *   **Lo que depende de quién eres, NUNCA se cachea.**
+ *
+ *   - La **API** (`/api/**`): `NetworkOnly`. Son los datos del usuario; si se
+ *     cachearan, se le servirían a otra persona (y la app creería que tiene
+ *     la sesión de otro).
+ *   - Las **navegaciones**: `NetworkFirst` con la copia de respaldo, para
+ *     poder leer sin red la página que ya se visitó.
+ *   - Los **assets** (`/_next/static/**` y los estáticos): `CacheFirst`.
+ *     Llevan hash en el nombre, así que nunca cambian.
+ *
+ * Los datos del usuario que la app necesita sin red (el texto de la lectura,
+ * las respuestas pendientes) **no viven aquí**: viven en **IndexedDB** (la
+ * capa de datos local) y se sincronizan con la cola.
+ * ─────────────────────────────────────────────────────────────────────────────
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * LO QUE QUEDA CACHEADO (y por que esta bien)
+ *
+ * El HTML cacheado **lleva el nombre y el correo** de la persona (el layout
+ * los mete en el HTML para el primer pintado). Lo que **no** lleva son los
+ * tokens: esos van en cookies `HttpOnly`, que el service worker no toca.
+ *
+ * El riesgo real es acotado:
+ *
+ *   - el cache es **del dispositivo** (el del navegador de esa persona);
+ *   - **expira en un dia**;
+ *   - **se borra al cerrar sesion** (mensaje al service worker);
+ *   - y sin la cache, la recarga sin red no arranca: esa es la funcion.
+ *
+ * El caso limite: dos personas en el **mismo** dispositivo sin cerrar sesion
+ * entre una y otra. Para eso esta el boton de cerrar sesion. La alternativa
+ * (una "shell" estatica sin datos de sesion) haria que la recarga sin red
+ * no llegara a mostrar la lectura: se perderia la funcion principal.
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+
+declare global {
+  interface WorkerGlobalScope extends SerwistGlobalConfig {
+    // Este atributo lo sustituye Serwist por el manifiesto de precache real.
+    __SW_MANIFEST: (PrecacheEntry | string)[] | undefined;
+  }
+}
+
+declare const self: ServiceWorkerGlobalScope;
+
+const unDia = 60 * 60 * 24;
+const unAno = unDia * 365;
+
+const serwist = new Serwist({
+  precacheEntries: self.__SW_MANIFEST,
+  skipWaiting: true,
+  clientsClaim: true,
+  // El precarga del navegador no ayuda aqui: las navegaciones son dinamicas.
+  navigationPreload: false,
+
+  runtimeCaching: [
+    {
+      // 1. La API: **nunca** se cachea.
+      matcher: ({ url, sameOrigin }) =>
+        sameOrigin && url.pathname.startsWith("/api/"),
+      handler: new NetworkOnly(),
+    },
+    {
+      // 2. Las navegaciones: red primero; si no hay red, la copia de la
+      //    pagina (que es lo que permite leer la historia sin conexion).
+      matcher: ({ request }) => request.mode === "navigate",
+      handler: new NetworkFirst({
+        cacheName: "doly-pages",
+        networkTimeoutSeconds: 4,
+        matchOptions: {
+          ignoreVary: true,
+        },
+        plugins: [
+          new CacheableResponsePlugin({ statuses: [0, 200] }),
+          new ExpirationPlugin({
+            maxEntries: 32,
+            // Al expirar, se borra la copia: el HTML lleva el estado de
+            // sesion y no debe quedarse en el dispositivo indefinidamente.
+            maxAgeSeconds: unDia,
+            purgeOnQuotaError: true,
+          }),
+        ],
+      }),
+    },
+    {
+      // 3. Los assets de Next (llevan hash: no cambian nunca).
+      matcher: ({ url, sameOrigin }) =>
+        sameOrigin && url.pathname.startsWith("/_next/static/"),
+      handler: new CacheFirst({
+        cacheName: "doly-assets",
+        plugins: [
+          new CacheableResponsePlugin({ statuses: [0, 200] }),
+          new ExpirationPlugin({
+            maxEntries: 160,
+            maxAgeSeconds: unAno,
+          }),
+        ],
+      }),
+    },
+    {
+      // 4. Los demas assets publicos (iconos, fuentes, imagenes).
+      matcher: ({ url, sameOrigin }) =>
+        sameOrigin &&
+        /\.(?:png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?|ttf|otf)$/.test(
+          url.pathname,
+        ),
+      handler: new CacheFirst({
+        cacheName: "doly-static",
+        plugins: [
+          new CacheableResponsePlugin({ statuses: [0, 200] }),
+          new ExpirationPlugin({
+            maxEntries: 80,
+            maxAgeSeconds: unAno,
+          }),
+        ],
+      }),
+    },
+  ],
+
+  // Si no hay red y la pagina no esta cacheada, se sirve la pagina offline
+  // (una shell minima, sin datos de sesion).
+  fallbacks: {
+    entries: [
+      {
+        url: "/offline",
+        matcher({ request }) {
+          return request.destination === "document";
+        },
+      },
+    ],
+  },
+});
+
+serwist.addEventListeners();
+
+/**
+ * La pagina se guarda cuando se pide.
+ *
+ * El service worker se registra **despues** de que la pagina se haya
+ * cargado, asi que la primera visita **no** pasa por el: si la red se cae
+ * justo despues, la recarga se queda en la pagina de "sin conexion" en vez
+ * de mostrar lo que la persona estaba leyendo.
+ *
+ * Por eso la pagina le pide al service worker que guarde la URL actual en
+ * cuanto este activo.
+ */
+self.addEventListener("message", (event) => {
+  const datos = event.data as { type?: string; url?: string } | undefined;
+  if (datos?.type === "DOLY_CLEAR_CACHES") {
+    event.waitUntil(caches.delete("doly-pages"));
+    return;
+  }
+  if (datos?.type !== "DOLY_CACHE_PAGE" || typeof datos.url !== "string") {
+    return;
+  }
+  event.waitUntil(
+    (async () => {
+      try {
+        const parsedUrl = new URL(datos.url as string, self.location.origin);
+        if (parsedUrl.origin !== self.location.origin) return;
+        const respuesta = await fetch(parsedUrl.toString());
+        if (!respuesta.ok) return;
+        const cache = await caches.open("doly-pages");
+        await cache.put(parsedUrl.toString(), respuesta);
+      } catch {
+        // Si no se puede guardar, la pagina se guardara en la proxima
+        // navegacion.
+      }
+    })(),
+  );
+});
