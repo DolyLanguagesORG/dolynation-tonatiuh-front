@@ -11,6 +11,13 @@ un PR de release contra `develop` que sube la versión y escribe esta sección; 
 mergearlo se crean el tag anotado y la GitHub Release. Ver
 [`conventions/versioning.md`](https://github.com/DolyLanguagesORG/dolynation-ehecatl-docs/blob/develop/conventions/versioning.md).
 
+## [1.1.1](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/compare/v1.1.0...v1.1.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **pwa:** persist offline session snapshot and resolve latest dev app version ([#215](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/issues/215)) ([cd869d8](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/commit/cd869d860e55fb3e61c1c95488bdcf59e9fba460))
+
 ## [1.1.0](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/compare/v1.0.0...v1.1.0) (2026-11-29)
 
 
