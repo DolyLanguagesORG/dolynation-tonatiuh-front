@@ -1670,5 +1670,57 @@
     "maxLimitError": "Tu plan actual permite hasta {max} categorías.",
     "alreadySelectedInfo": "La categoría \"{name}\" ya forma parte de tus preferencias.",
     "validatingButton": "Validando..."
+  },
+  "tour": {
+    "common": {
+      "next": "Siguiente",
+      "back": "Atrás",
+      "skip": "Saltar",
+      "finish": "Finalizar",
+      "close": "Cerrar",
+      "stepCounter": "{current} / {total}",
+      "stepAnnouncement": "Paso {current} de {total}: {title}",
+      "dialogAria": "Recorrido guiado de la aplicación"
+    },
+    "tours": {
+      "basics": {
+        "title": "Primeros pasos",
+        "summary": "Un paseo rápido por la app en menos de un minuto.",
+        "steps": {
+          "welcome": {
+            "title": "Te enseñamos cómo funciona",
+            "body": "DolyNation te escribe una lectura en el idioma que estés aprendiendo y después te hace preguntas para ver cuánto entendiste. Este recorrido te muestra dónde está todo. Puedes saltarlo cuando quieras."
+          },
+          "menu": {
+            "title": "Tu menú",
+            "body": "Aquí se mueve todo: Inicio, Mis lecturas (para volver a las que ya creaste), Glosario (las palabras que guardaste) y Amigos. En móvil, el botón de arriba abre este menú."
+          },
+          "newReading": {
+            "title": "Crea una lectura",
+            "body": "Este botón te abre la pantalla para crear una lectura nueva: eliges los idiomas, los temas, la dificultad y el tamaño, y la app escribe la historia. Es lo que más vas a usar."
+          },
+          "streak": {
+            "title": "Tu racha",
+            "body": "Cada día que lees, la racha sube un día. Es lo único que la app te recuerda todos los días. Si se rompe, vuelve a empezar al día siguiente: no pasa nada."
+          },
+          "quickGenerate": {
+            "title": "El atajo",
+            "body": "Crear una lectura sin cambiar nada de la configuración. Y de paso te dice cuántos días de cuota te quedan con tu plan."
+          },
+          "recentReadings": {
+            "title": "Tus lecturas",
+            "body": "Las últimas historias que creaste. Pincha en cualquiera para releerla o para ver el resultado de la evaluación."
+          },
+          "glossary": {
+            "title": "Tus palabras",
+            "body": "El glosario guarda cada palabra que marcas durante la lectura, con su traducción y el contexto en el que la encontraste."
+          },
+          "profile": {
+            "title": "Tu perfil",
+            "body": "Aquí están tus preferencias (idiomas y categorías), tu racha a lo largo del mes y tu plan de suscripción."
+          }
+        }
+      }
+    }
   }
 }

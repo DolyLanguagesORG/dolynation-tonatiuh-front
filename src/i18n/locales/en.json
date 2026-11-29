@@ -1670,5 +1670,57 @@
     "maxLimitError": "Your current plan allows up to {max} categories.",
     "alreadySelectedInfo": "Category \"{name}\" is already in your preferences.",
     "validatingButton": "Validating..."
+  },
+  "tour": {
+    "common": {
+      "next": "Next",
+      "back": "Back",
+      "skip": "Skip",
+      "finish": "Finish",
+      "close": "Close",
+      "stepCounter": "{current} / {total}",
+      "stepAnnouncement": "Step {current} of {total}: {title}",
+      "dialogAria": "Guided tour of the application"
+    },
+    "tours": {
+      "basics": {
+        "title": "First steps",
+        "summary": "A quick walkthrough of the app in under a minute.",
+        "steps": {
+          "welcome": {
+            "title": "Let us show you how it works",
+            "body": "DolyNation writes a story in the language you are learning and then asks you questions to see how much you understood. This tour shows you where everything is. You can skip it whenever you want."
+          },
+          "menu": {
+            "title": "Your menu",
+            "body": "Everything happens here: Home, My readings (to go back to the ones you already created), Glossary (the words you saved) and Friends. On mobile, the button above opens this menu."
+          },
+          "newReading": {
+            "title": "Create a reading",
+            "body": "This button takes you to the screen where you create a new reading: you pick the languages, the topics, the difficulty and the length, and the app writes the story. It is the thing you will use the most."
+          },
+          "streak": {
+            "title": "Your streak",
+            "body": "Every day you read, the streak goes up by one. It is the only thing the app reminds you about every day. If it breaks, it starts over the next day: nothing happens."
+          },
+          "quickGenerate": {
+            "title": "The shortcut",
+            "body": "Create a reading without changing any setting. It also tells you how many days of quota you have left on your plan."
+          },
+          "recentReadings": {
+            "title": "Your readings",
+            "body": "The latest stories you created. Click any of them to read it again or to see the evaluation result."
+          },
+          "glossary": {
+            "title": "Your words",
+            "body": "The glossary saves every word you highlight while reading, with its translation and the context where you found it."
+          },
+          "profile": {
+            "title": "Your profile",
+            "body": "Your preferences (languages and categories), your streak over the month and your subscription plan are all here."
+          }
+        }
+      }
+    }
   }
 }
