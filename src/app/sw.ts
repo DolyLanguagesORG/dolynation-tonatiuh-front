@@ -68,6 +68,8 @@ declare const self: ServiceWorkerGlobalScope;
 
 const unDia = 60 * 60 * 24;
 const unAno = unDia * 365;
+const PUBLIC_STATIC_EXT_RE =
+  /\.(?:png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?|ttf|otf|webmanifest)$/;
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
@@ -124,12 +126,9 @@ const serwist = new Serwist({
       }),
     },
     {
-      // 4. Los demas assets publicos (iconos, fuentes, imagenes, manifiesto).
+      // 4. Los demas assets publicos (iconos, fuentes, imagenes, webmanifest).
       matcher: ({ url, sameOrigin }) =>
-        sameOrigin &&
-        /\.(?:png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?|ttf|otf|webmanifest)$/.test(
-          url.pathname,
-        ),
+        sameOrigin && PUBLIC_STATIC_EXT_RE.test(url.pathname),
       handler: new CacheFirst({
         cacheName: "doly-static",
         matchOptions: {
@@ -226,9 +225,46 @@ async function cacheStaticAssetIfMissing(
  * cuanto este activo, junto con sus chunks `/_next/static/*` y el manifiesto.
  */
 self.addEventListener("message", (event) => {
-  const datos = event.data as { type?: string; url?: string } | undefined;
+  const datos = event.data as
+    | { type?: string; url?: string; urls?: string[] }
+    | undefined;
   if (datos?.type === "DOLY_CLEAR_CACHES") {
     event.waitUntil(caches.delete("doly-pages"));
+    return;
+  }
+  if (datos?.type === "DOLY_CACHE_ASSETS" && Array.isArray(datos.urls)) {
+    const rawUrls = datos.urls;
+    event.waitUntil(
+      (async () => {
+        try {
+          const [assetsCache, staticCache] = await Promise.all([
+            caches.open("doly-assets"),
+            caches.open("doly-static"),
+          ]);
+          const tasks: Promise<void>[] = [];
+          for (const rawUrl of rawUrls) {
+            if (typeof rawUrl !== "string") continue;
+            try {
+              const parsed = new URL(rawUrl, self.location.origin);
+              if (parsed.origin !== self.location.origin) continue;
+              const targetUrl = parsed.toString();
+              if (parsed.pathname.startsWith("/_next/static/")) {
+                tasks.push(cacheStaticAssetIfMissing(assetsCache, targetUrl));
+              } else if (PUBLIC_STATIC_EXT_RE.test(parsed.pathname)) {
+                tasks.push(cacheStaticAssetIfMissing(staticCache, targetUrl));
+              }
+            } catch {
+              // Ignorar URLs inválidas.
+            }
+          }
+          await Promise.all(tasks);
+        } catch {
+          // Mejor esfuerzo para assets secundarios en desarrollo.
+        } finally {
+          event.ports?.[0]?.postMessage({ ok: true });
+        }
+      })(),
+    );
     return;
   }
   if (datos?.type !== "DOLY_CACHE_PAGE" || typeof datos.url !== "string") {

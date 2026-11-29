@@ -87,4 +87,11 @@ describe("la estrategia del service worker", () => {
     expect(SW).toContain('matchPrecache("/offline")');
     expect(SW).toContain("doly-pages");
   });
+
+  it("DOLY_CACHE_ASSETS enruta /_next/static/ a doly-assets y estaticos publicos a doly-static", () => {
+    expect(SW).toContain("DOLY_CACHE_ASSETS");
+    expect(SW).toContain("PUBLIC_STATIC_EXT_RE");
+    expect(SW).toContain('parsed.pathname.startsWith("/_next/static/")');
+    expect(SW).toContain("PUBLIC_STATIC_EXT_RE.test(parsed.pathname)");
+  });
 });

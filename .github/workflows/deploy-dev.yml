@@ -159,19 +159,20 @@ jobs:
           # cuota. Por eso va con respaldo: si el manifiesto no esta
           # disponible, se usa la version del paquete de este repo, que
           # siempre se puede leer (para eso el checkout de arriba).
-          APP_VERSION="$(curl -fsSL \
+          MANIFEST_VERSION="$(curl -fsSL \
             "https://raw.githubusercontent.com/DolyLanguagesORG/dolynation-tlalli-infra/develop/versions.yml" \
             2>/dev/null \
             | grep -E '^app_version:' \
             | head -1 \
             | cut -d: -f2 \
             | tr -d ' \042\047' || true)"
+          PKG_VERSION="$(node -p "require('./package.json').version" 2>/dev/null || echo '')"
+          APP_VERSION="$(printf '%s\n%s\n' "$MANIFEST_VERSION" "$PKG_VERSION" | sed '/^$/d' | sort -V | tail -1)"
           if [ -z "$APP_VERSION" ]; then
-            # Sin manifiesto se usa la version del paquete: mejor eso que
-            # `0.0.0-dev`, que no dice nada.
-            echo "::warning::No se pudo leer app_version del manifiesto: se usa la version del paquete."
-            APP_VERSION="$(node -p "require('./package.json').version" 2>/dev/null || echo '')"
+            echo "::warning::No se pudo determinar APP_VERSION desde versions.yml ni package.json."
           fi
+          echo "APP_VERSION resuelta: ${APP_VERSION:-desconocida} (manifest=${MANIFEST_VERSION:-n/a}, package=${PKG_VERSION:-n/a})"
+          BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           # El SHA del commit desplegado: `github.sha`, no `git rev-parse`
           # (este paso no hace checkout del repo y el comando fallaria).
           GIT_COMMIT="${{ github.sha }}"
@@ -181,6 +182,7 @@ jobs:
             printf 'APP_VERSION=%s\n' "$APP_VERSION"
             printf 'NEXT_PUBLIC_APP_VERSION=%s\n' "$APP_VERSION"
             printf 'GIT_COMMIT=%s\n' "$GIT_COMMIT"
+            printf 'BUILT_AT=%s\n' "$BUILT_AT"
           } > /tmp/frontend.env
           base64 -w0 /tmp/frontend.env | ssh -i ~/.ssh/deploy_key \
             -p "${{ secrets.DEPLOY_PORT }}" \
