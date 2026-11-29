@@ -11,6 +11,18 @@ un PR de release contra `develop` que sube la versión y escribe esta sección; 
 mergearlo se crean el tag anotado y la GitHub Release. Ver
 [`conventions/versioning.md`](https://github.com/DolyLanguagesORG/dolynation-ehecatl-docs/blob/develop/conventions/versioning.md).
 
+## [1.1.0](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/compare/v1.0.0...v1.1.0) (2026-11-29)
+
+
+### Features
+
+* **pwa:** integrar PWA instalable y modo offline en develop ([#212](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/issues/212)) ([ec45a02](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/commit/ec45a0212df309184ebe5bfc94def01427bdab9a))
+
+
+### Bug Fixes
+
+* **pwa:** cachear chunks de pagina, manifest y fallback offline en develop ([#214](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/issues/214)) ([f2f7782](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/commit/f2f7782bf078d17d14ce939de5f861e467da5eff))
+
 ## [1.0.0](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/compare/v0.18.0...v1.0.0) (2026-11-28)
 
 
