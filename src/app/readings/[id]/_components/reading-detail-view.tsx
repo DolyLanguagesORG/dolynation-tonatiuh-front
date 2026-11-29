@@ -70,6 +70,7 @@ export function ReadingDetailView({ readingId }: ReadingDetailViewProps) {
               }
               onOpenGlossary={() => detail.openGlossaryDrawer()}
               onSaveForOffline={() => void detail.saveForOffline()}
+              onRemoveOfflineCopy={() => void detail.removeOfflineCopy()}
               isSavedOffline={detail.isSavedOffline}
               isOffline={detail.isOffline}
             />
@@ -112,8 +113,10 @@ export function ReadingDetailView({ readingId }: ReadingDetailViewProps) {
               isLoadingExplanation={detail.isExplaining}
               isSavingGlossary={detail.isSavingGlossary}
               isDeepLoading={detail.isDeepExplaining}
+              isQueuedOffline={detail.isSelectedWordQueued}
               errorMessage={detail.explainError}
               consultedEntries={detail.consultedEntries}
+              queuedWords={detail.queuedWords}
               onPronounce={(textToSpeak) => detail.pronounceText(textToSpeak)}
               onRefresh={detail.refreshSelection}
               onRequestDeepExplanation={() =>
@@ -122,6 +125,7 @@ export function ReadingDetailView({ readingId }: ReadingDetailViewProps) {
               onToggleSaveCurrent={() => void detail.toggleSaveCurrent()}
               onToggleSaveEntry={(entry) => void detail.toggleSaveEntry(entry)}
               onOpenCachedEntry={detail.openCachedEntry}
+              onCancelQueuedWord={(opId) => void detail.cancelQueuedWord(opId)}
               onClose={detail.closeDrawer}
             />
           </div>

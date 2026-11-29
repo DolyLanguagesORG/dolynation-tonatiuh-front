@@ -1,4 +1,9 @@
-import type { GlossaryEntryDto, ReadingDto } from "@/lib/api-contracts";
+import type {
+  EvaluationResultDto,
+  ExplanationResultDto,
+  GlossaryEntryDto,
+  ReadingDto,
+} from "@/lib/api-contracts";
 
 /**
  * Tipos de la capa de datos local (la parte "offline-first" de la app).
@@ -9,17 +14,29 @@ import type { GlossaryEntryDto, ReadingDto } from "@/lib/api-contracts";
  * dispositivo, y se borra al cerrar sesión.
  */
 
-/** Una lectura guardada en el dispositivo, para poder leerla sin red. */
+/** Una lectura guardada en el dispositivo, para poder leerla y ver su resultado sin red. */
 export interface OfflineReading {
-  /** La IP de la lectura en la API (es la clave). */
+  /** El id de la lectura en la API (es la clave). */
   id: number;
   /** De quien es: al cerrar sesion se borra todo lo de ese usuario. */
   userId: number | string;
-  /** El contenido de la lectura (texto, titulo, idioma, estado...). */
+  /** El contenido de la lectura (texto, titulo, idioma, estado, feedback...). */
   reading: ReadingDto;
   /** Las explicaciones ya pedidas (si las hubo): no se vuelven a pedir. */
   explanations: GlossaryEntryDto[];
   /** Cuando se guardo (ISO). Para saber que copia es mas reciente. */
+  savedAt: string;
+}
+
+/** Una entrada del glosario personal guardada en el dispositivo para estudiar sin red. */
+export interface OfflineGlossaryEntry {
+  /** El id de la entrada de explicacion en la API (es la clave). */
+  id: number;
+  /** De quien es: al cerrar sesion se borra todo lo de ese usuario. */
+  userId: number | string;
+  /** Los datos completos de la palabra/expresion y su explicacion. */
+  entry: GlossaryEntryDto;
+  /** Cuando se guardo en el dispositivo (ISO). */
   savedAt: string;
 }
 
@@ -29,7 +46,7 @@ export type OutboxOperationType =
   | "evaluate"
   /** Pedir la explicacion de una palabra. */
   | "explanation"
-  /** Guardar una palabra en el glosario. */
+  /** Guardar o retirar una palabra en el glosario. */
   | "glossary";
 
 /**
@@ -67,3 +84,21 @@ export interface OutboxItem {
   /** El ultimo error (para poder explicarle al usuario que paso). */
   lastError?: string;
 }
+
+/** Resultado tipado tras enviar una operacion pendiente al backend. */
+export type SyncedOperationOutcome =
+  | {
+      item: OutboxItem;
+      type: "evaluate";
+      evaluation: EvaluationResultDto | null;
+    }
+  | {
+      item: OutboxItem;
+      type: "explanation";
+      explanation: ExplanationResultDto | null;
+    }
+  | {
+      item: OutboxItem;
+      type: "glossary";
+      entry: GlossaryEntryDto | null;
+    };

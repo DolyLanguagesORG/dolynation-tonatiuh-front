@@ -39,6 +39,7 @@ import {
   type FriendStreakDto,
   type FriendSummaryDto,
 } from "@/lib";
+import { useOnlineStatus } from "@/lib/offline";
 
 const HUB_TABS: readonly FriendsHubTab[] = [
   "friends",
@@ -90,6 +91,7 @@ function FriendsHubContent({
 }: {
   initialTab?: FriendsHubTab;
 }) {
+  const isOnline = useOnlineStatus();
   const hub = useFriendsHub(initialTab);
   const { t, locale } = hub;
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -334,7 +336,23 @@ function FriendsHubContent({
         </Alert>
       )}
 
-      {hub.isLoading ? (
+      {!isOnline ? (
+        <EmptyState
+          icon="globe"
+          title={t.offline.onlineOnlyTitle}
+          description={t.offline.friendsOnlineOnlyDescription}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <ActionLink href="/readings" variant="primary" size="sm">
+                {t.offline.openReadingsLink}
+              </ActionLink>
+              <ActionLink href="/glossary" variant="secondary" size="sm">
+                {t.offline.openGlossaryLink}
+              </ActionLink>
+            </div>
+          }
+        />
+      ) : hub.isLoading ? (
         <SkeletonCard lines={5} label={t.friends.common.loadingLabel} />
       ) : hub.loadError ? (
         <Alert variant="error" title={t.friends.common.errorTitle}>

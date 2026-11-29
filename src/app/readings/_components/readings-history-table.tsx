@@ -47,9 +47,13 @@ export interface ReadingsHistoryTableProps {
   totalPages: number;
   hasActiveFilters: boolean;
   deletingId: number | null;
+  offlineReadingIds?: ReadonlySet<number>;
+  pendingEvalReadingIds?: ReadonlySet<number>;
+  isOffline?: boolean;
   onPageChange: (page: number) => void;
   onResetFilters: () => void;
   onDeleteReading: (readingId: number) => Promise<boolean>;
+  onRemoveOfflineCopy?: (readingId: number) => Promise<void>;
 }
 
 function resolveOriginBadgeLabel(
@@ -94,21 +98,29 @@ function buildReadingRowPresentation(
 interface ReadingActionControlsProps {
   reading: ReadingDto;
   cardDict: ReadingFlowDictionary;
+  t: Dictionary;
   isEvaluated: boolean;
+  isSavedOffline?: boolean;
+  isOffline?: boolean;
   confirmingDeleteId: number | null;
   deletingId: number | null;
   onRequestConfirmDelete: (readingId: number | null) => void;
   onConfirmDelete: (readingId: number) => void;
+  onRemoveOfflineCopy?: (readingId: number) => void;
 }
 
 function ReadingActionControls({
   reading,
   cardDict,
+  t,
   isEvaluated,
+  isSavedOffline = false,
+  isOffline = false,
   confirmingDeleteId,
   deletingId,
   onRequestConfirmDelete,
   onConfirmDelete,
+  onRemoveOfflineCopy,
 }: ReadingActionControlsProps) {
   const isConfirming = confirmingDeleteId === reading.id;
   const isDeleting = deletingId === reading.id;
@@ -165,13 +177,25 @@ function ReadingActionControls({
           ? cardDict.readings.rereadAction
           : cardDict.readings.startReadingAction}
       </ActionLink>
+      {isSavedOffline && !isOffline && onRemoveOfflineCopy && (
+        <IconButton
+          type="button"
+          icon="archive"
+          iconSize="xs"
+          variant="ghost"
+          size="sm"
+          aria-label={`${t.readings.removeOfflineCopyButton}: ${reading.title}`}
+          title={t.readings.removeOfflineCopyButton}
+          onClick={() => onRemoveOfflineCopy(reading.id)}
+        />
+      )}
       <IconButton
         type="button"
         icon="trash"
         iconSize="xs"
         variant="outline"
         size="sm"
-        disabled={deletingId !== null}
+        disabled={deletingId !== null || isOffline}
         aria-label={`${cardDict.readingCard.deleteReadingLabel}: ${reading.title}`}
         title={cardDict.readingCard.deleteReadingLabel}
         onClick={() => onRequestConfirmDelete(reading.id)}
@@ -193,9 +217,13 @@ export function ReadingsHistoryTable({
   totalPages,
   hasActiveFilters,
   deletingId,
+  offlineReadingIds,
+  pendingEvalReadingIds,
+  isOffline = false,
   onPageChange,
   onResetFilters,
   onDeleteReading,
+  onRemoveOfflineCopy,
 }: ReadingsHistoryTableProps) {
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<number | null>(
     null,
@@ -291,6 +319,21 @@ export function ReadingsHistoryTable({
                           <Badge variant="outline">{originBadge}</Badge>
                         </div>
                       )}
+                      {(offlineReadingIds?.has(reading.id) ||
+                        pendingEvalReadingIds?.has(reading.id)) && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {offlineReadingIds?.has(reading.id) && (
+                            <Badge variant="secondary">
+                              {t.readings.downloadedBadge}
+                            </Badge>
+                          )}
+                          {pendingEvalReadingIds?.has(reading.id) && (
+                            <Badge variant="outline">
+                              {t.readings.pendingSyncBadge}
+                            </Badge>
+                          )}
+                        </div>
+                      )}
                     </DataTableCell>
 
                     <DataTableCell>
@@ -325,13 +368,23 @@ export function ReadingsHistoryTable({
                       <ReadingActionControls
                         reading={reading}
                         cardDict={cardDict}
+                        t={t}
                         isEvaluated={isEvaluated}
+                        isSavedOffline={Boolean(offlineReadingIds?.has(reading.id))}
+                        isOffline={isOffline}
                         confirmingDeleteId={confirmingDeleteId}
                         deletingId={deletingId}
                         onRequestConfirmDelete={setConfirmingDeleteId}
                         onConfirmDelete={(id) => {
                           void handleConfirmDelete(id);
                         }}
+                        onRemoveOfflineCopy={
+                          onRemoveOfflineCopy
+                            ? (id) => {
+                                void onRemoveOfflineCopy(id);
+                              }
+                            : undefined
+                        }
                       />
                     </DataTableCell>
                   </DataTableRow>
@@ -370,6 +423,12 @@ export function ReadingsHistoryTable({
                     {diffMeta.label}
                   </Badge>
                   {originBadge && <Badge variant="outline">{originBadge}</Badge>}
+                  {offlineReadingIds?.has(reading.id) && (
+                    <Badge variant="secondary">{t.readings.downloadedBadge}</Badge>
+                  )}
+                  {pendingEvalReadingIds?.has(reading.id) && (
+                    <Badge variant="outline">{t.readings.pendingSyncBadge}</Badge>
+                  )}
                 </div>
 
                 {isEvaluated ? (
@@ -397,13 +456,23 @@ export function ReadingsHistoryTable({
                 <ReadingActionControls
                   reading={reading}
                   cardDict={cardDict}
+                  t={t}
                   isEvaluated={isEvaluated}
+                  isSavedOffline={Boolean(offlineReadingIds?.has(reading.id))}
+                  isOffline={isOffline}
                   confirmingDeleteId={confirmingDeleteId}
                   deletingId={deletingId}
                   onRequestConfirmDelete={setConfirmingDeleteId}
                   onConfirmDelete={(id) => {
                     void handleConfirmDelete(id);
                   }}
+                  onRemoveOfflineCopy={
+                    onRemoveOfflineCopy
+                      ? (id) => {
+                          void onRemoveOfflineCopy(id);
+                        }
+                      : undefined
+                  }
                 />
               </div>
             </Card>

@@ -5,7 +5,27 @@
     "description": "Le serveur n'a pas répondu. Les histoires déjà téléchargées restent disponibles sur cet appareil.",
     "retry": "Réessayer",
     "pending": "Ce que vous avez fait hors ligne sera envoyé automatiquement au retour du réseau.",
-    "savedReadingsTitle": "Lectures enregistrées sur cet appareil"
+    "savedReadingsTitle": "Lectures enregistrées sur cet appareil",
+    "bannerOffline": "Hors connexion — vos lectures et votre glossaire téléchargés restent disponibles.",
+    "bannerOfflineWithQueue": "Hors connexion · {count} élément(s) en attente de synchronisation.",
+    "bannerSyncing": "Synchronisation de {count} opération(s) en attente...",
+    "openReadingsLink": "Mes lectures",
+    "openGlossaryLink": "Glossaire",
+    "savedGlossaryLink": "Ouvrir le glossaire enregistré",
+    "pendingQueueSummary": "Vous avez {count} opération(s) en file d'attente de connexion.",
+    "syncEvaluatedTitle": "Lecture évaluée",
+    "syncEvaluatedMessage": "« {title} » a été évaluée par l'IA ({score}/100).",
+    "syncEvaluatedNoScoreMessage": "« {title} » a été évaluée par l'IA.",
+    "viewResultAction": "Voir le résultat",
+    "syncExplanationsTitle": "Explications prêtes",
+    "syncExplanationsOne": "1 mot a été analysé par l'IA. Vous pouvez maintenant le consulter et l'enregistrer dans votre glossaire.",
+    "syncExplanationsMany": "{count} mots ont été analysés par l'IA. Vous pouvez maintenant les consulter et les enregistrer dans votre glossaire.",
+    "reviewGlossaryAction": "Consulter et enregistrer",
+    "syncGlossarySavedMessage": "Modifications du glossaire synchronisées.",
+    "onlineOnlyTitle": "Connexion Internet requise",
+    "friendsOnlineOnlyDescription": "Les amis, demandes et séries en direct nécessitent une connexion. Les lectures partagées déjà téléchargées restent disponibles dans Mes lectures.",
+    "generateOnlineOnlyDescription": "La génération de nouvelles lectures par IA nécessite une connexion. Vous pouvez continuer à lire et répondre à vos lectures téléchargées.",
+    "profileOnlineOnlyDescription": "La modification du profil, des préférences ou de l'abonnement nécessite une connexion Internet."
   },
   "languages": {
     "es": "Espagnol",
@@ -906,7 +926,10 @@
       "maxWordsError": "Votre résumé dépasse la limite maximale de {max} mots. Raccourcissez-le avant de l'envoyer.",
       "maxCharsError": "Votre résumé dépasse la limite maximale de {max} caractères.",
       "doNotReloadEvaluatingNotice": "Ne rechargez pas et ne quittez pas cette page pendant que l'IA évalue votre résumé.",
-      "alreadyEvaluatedNotice": "Cette lecture a déjà été évaluée. Redirection vers vos résultats..."
+      "alreadyEvaluatedNotice": "Cette lecture a déjà été évaluée. Redirection vers vos résultats...",
+      "queuedForSyncTitle": "Réponse en file d'attente",
+      "queuedForSyncDescription": "Votre réponse est enregistrée hors connexion. Dès le retour du réseau, elle sera envoyée à l'IA et vous recevrez une notification pour consulter votre résultat.",
+      "queuedForSyncButton": "En attente de connexion"
     },
     "result": {
       "completedBadge": "• ÉVALUATION TERMINÉE",
@@ -965,7 +988,15 @@
     "originFriendStreakBadge": "Série entre amis",
     "downloadForOfflineButton": "Télécharger pour lire hors connexion",
     "downloadedForOfflineButton": "Enregistré sur cet appareil",
-    "offlineModeBadge": "HORS CONNEXION"
+    "offlineModeBadge": "HORS CONNEXION",
+    "removeOfflineCopyButton": "Retirer de cet appareil",
+    "downloadedBadge": "Sur l'appareil",
+    "pendingSyncBadge": "Envoi en attente",
+    "wordQueuedOfflineTitle": "Requête mise en file d'attente",
+    "wordQueuedOfflineDescription": "Hors connexion : « {word} » sera envoyé à l'IA dès le retour du réseau afin que vous puissiez l'enregistrer dans votre glossaire.",
+    "drawerQueuedSectionTitle": "En attente d'analyse IA",
+    "drawerCancelQueuedAria": "Retirer le mot de la file",
+    "glossaryToggleQueuedNotice": "Modification mise en file d'attente pour synchronisation au retour du réseau."
   },
   "readingCard": {
     "statusCompleted": "TERMINÉE",
@@ -1027,7 +1058,13 @@
     "loadErrorFallback": "Impossible de charger votre glossaire personnel.",
     "updateErrorFallback": "Impossible de mettre à jour cette entrée du glossaire.",
     "deleteFromSavedSuccess": "« {term} » a été retiré de vos favoris.",
-    "saveSuccess": "« {term} » a été enregistré dans votre glossaire personnel."
+    "saveSuccess": "« {term} » a été enregistré dans votre glossaire personnel.",
+    "downloadForOfflineButton": "Télécharger pour lire hors connexion",
+    "downloadedForOfflineButton": "Enregistré sur cet appareil",
+    "removeOfflineCopyButton": "Retirer de cet appareil",
+    "offlineModeBadge": "HORS CONNEXION",
+    "offlineNotDownloadedDescription": "Aucune copie locale de votre glossaire n'est présente sur cet appareil. En ligne, cliquez sur « Télécharger pour lire hors connexion ».",
+    "pendingWordsBanner": "Vous avez {count} recherche(s) de mots en attente de connexion pour être analysées par l'IA."
   },
   "designSystem": {
     "eyebrow": "[ARCHITECTURE UI] / BIBLIOTHÈQUE STANDARDISÉE",

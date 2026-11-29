@@ -31,6 +31,7 @@ export interface EvaluationEditorCardProps {
   submitError: string | null;
   draftNotice: string | null;
   isSubmitting: boolean;
+  isPendingSync?: boolean;
   onChangeText: (value: string) => void;
   onSaveDraft: () => void;
   onSubmit: () => void;
@@ -56,6 +57,7 @@ export function EvaluationEditorCard({
   submitError,
   draftNotice,
   isSubmitting,
+  isPendingSync = false,
   onChangeText,
   onSaveDraft,
   onSubmit,
@@ -68,6 +70,7 @@ export function EvaluationEditorCard({
         ? formatMessage(t.readings.eval.maxCharsError, { max: maxChars })
         : null);
   const isOverLimit = isOverWordLimit || isOverCharLimit;
+  const isLocked = isSubmitting || isPendingSync;
 
   return (
     <Card padding="lg" className="flex flex-col gap-5">
@@ -83,7 +86,7 @@ export function EvaluationEditorCard({
           size="xs"
           leftIcon={<Icon name="save" size="xs" />}
           onClick={onSaveDraft}
-          disabled={isSubmitting}
+          disabled={isLocked}
         >
           {t.readings.eval.saveDraftButton}
         </Button>
@@ -104,7 +107,7 @@ export function EvaluationEditorCard({
         value={responseText}
         onChange={(event) => onChangeText(event.target.value)}
         error={effectiveError ?? undefined}
-        disabled={isSubmitting}
+        disabled={isLocked}
         required
       />
 
@@ -136,13 +139,17 @@ export function EvaluationEditorCard({
           variant="primary"
           size="lg"
           isLoading={isSubmitting}
-          disabled={isSubmitting || isOverLimit}
-          rightIcon={<Icon name="arrow-right" size="sm" />}
+          disabled={isLocked || isOverLimit}
+          rightIcon={
+            <Icon name={isPendingSync ? "clock" : "arrow-right"} size="sm" />
+          }
           onClick={onSubmit}
         >
-          {isSubmitting
-            ? t.readings.eval.submittingButton
-            : t.readings.eval.submitButton}
+          {isPendingSync
+            ? t.readings.eval.queuedForSyncButton
+            : isSubmitting
+              ? t.readings.eval.submittingButton
+              : t.readings.eval.submitButton}
         </Button>
       </div>
 

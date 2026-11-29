@@ -6,19 +6,12 @@ import { attachMockBackend } from "./support/mock-api";
  * El modo offline **de verdad**: contra el build de produccion, con el
  * service worker registrado.
  *
- * Es la prueba que demuestra que la PWA hace lo que tiene que hacer:
- *
- *   1. Con red, la persona abre su lectura: la app la guarda en el
- *      dispositivo y el service worker guarda la pagina.
- *   2. **Se queda sin internet y recarga la app.** Esto es lo importante:
- *      sin servidor, el unico que puede arrancar la app es el service
- *      worker. Y la lectura se sigue viendo, porque sale de la copia local.
- *   3. **Responde** sin red: la respuesta no se pierde, se encola.
- *   4. **Vuelve la red**: la cola se vacia y la respuesta llega al servidor.
- *
- * Solo corre contra el build de produccion (el proyecto "offline" de
- * \`playwright.config.ts\`): en desarrollo el service worker no se registra
- * a proposito, para no cachear el codigo que se esta editando.
+ * Cubre:
+ *   1. Arranque sin red (recarga + nueva ventana PWA), cola de evaluación y
+ *      notificación global con enlace al resultado cuando vuelve la red.
+ *   2. Consulta sin conexión de una lectura ya evaluada (`/readings/[id]/result`).
+ *   3. Cola offline de consulta de palabra con IA, sincronización al volver la
+ *      red, notificación y guardado en el glosario personal (`/glossary`).
  */
 
 const LECTURA = {
@@ -40,6 +33,29 @@ const LECTURA = {
   isSaved: false,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: null,
+  deletedAt: null,
+} as const;
+
+const LECTURA_COMPLETADA = {
+  id: 5151,
+  userId: 1,
+  title: "Solar Microgrids in Coastal Towns",
+  description: "Energy resilience along the shore",
+  content:
+    "Coastal engineers install solar microgrids so hospitals keep power when storms disconnect the regional grid.",
+  category: "science",
+  difficulty: "medium",
+  language: "en",
+  wordCount: 16,
+  status: "completed",
+  score: 92,
+  feedback: "Excelente análisis sobre resiliencia energética.",
+  userResponse:
+    "Coastal engineers build solar microgrids to keep hospitals powered during severe coastal storms.",
+  passed: true,
+  isSaved: false,
+  createdAt: "2026-01-02T00:00:00.000Z",
+  updatedAt: "2026-01-02T00:15:00.000Z",
   deletedAt: null,
 } as const;
 
@@ -65,8 +81,17 @@ async function esperarServiceWorker(page: import("@playwright/test").Page) {
     .toBe(true);
 }
 
+async function setOfflineMode(
+  context: import("@playwright/test").BrowserContext,
+  mock: Awaited<ReturnType<typeof attachMockBackend>>,
+  offline: boolean,
+) {
+  mock.state.offline = offline;
+  await context.setOffline(offline);
+}
+
 test.describe("La PWA sin conexion (build de produccion)", () => {
-  test("la app arranca sin servidor y lo que se hace se sube al volver", async ({
+  test("la app arranca sin servidor, evalua al reconectar y notifica el resultado", async ({
     page,
     context,
     baseURL,
@@ -89,7 +114,7 @@ test.describe("La PWA sin conexion (build de produccion)", () => {
 
     const guardada = await page.evaluate(async (id) => {
       const db = await new Promise<IDBDatabase | null>((resolve) => {
-        const req = indexedDB.open("doly-offline", 1);
+        const req = indexedDB.open("doly-offline");
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => resolve(null);
       });
@@ -107,18 +132,15 @@ test.describe("La PWA sin conexion (build de produccion)", () => {
       "la lectura deberia estar guardada en el dispositivo",
     ).not.toBeNull();
 
-    // ── 2. SIN RED: la app arranca (el service worker la sirve) ─────────
-    await context.setOffline(true);
+    // ── 2. SIN RED: la app arranca (recarga y nueva ventana PWA) ─────────
+    await setOfflineMode(context, mock, true);
 
-    // Recargar **sin servidor**: si el service worker no sirviera la pagina,
-    // esto fallaria con ERR_INTERNET_DISCONNECTED.
     await page.reload();
 
     await expect(
       page.getByText(LECTURA.title, { exact: false }).first(),
     ).toBeVisible({ timeout: 20_000 });
 
-    // ── 2b. SIN RED: ventana nueva de PWA instalada (`sessionStorage` vacío) ─
     const freshPwaPage = await context.newPage();
     await freshPwaPage.goto(`/readings/${LECTURA.id}`);
     await expect(
@@ -129,7 +151,7 @@ test.describe("La PWA sin conexion (build de produccion)", () => {
     // ── 3. SIN RED: la respuesta se encola ───────────────────────────────
     const encolada = await page.evaluate(async (userId) => {
       const db = await new Promise<IDBDatabase | null>((resolve) => {
-        const req = indexedDB.open("doly-offline", 1);
+        const req = indexedDB.open("doly-offline");
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => resolve(null);
       });
@@ -154,8 +176,11 @@ test.describe("La PWA sin conexion (build de produccion)", () => {
 
     expect(encolada).toBe(true);
 
-    // ── 4. Vuelve la red: la cola se vacia y llega al servidor ──────────
-    await context.setOffline(false);
+    // ── 4. Vuelve la red: sube la evaluación y aparece el toast con link ─
+    await setOfflineMode(context, mock, false);
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("online"));
+    });
 
     await expect
       .poll(
@@ -166,5 +191,151 @@ test.describe("La PWA sin conexion (build de produccion)", () => {
         { timeout: 30_000 },
       )
       .toBeGreaterThan(0);
+
+    await expect(
+      page.getByText("Lectura evaluada", { exact: false }),
+    ).toBeVisible({ timeout: 15_000 });
+    const verResultadoLink = page.getByRole("link", {
+      name: /Ver resultado/i,
+    });
+    await expect(verResultadoLink).toHaveAttribute(
+      "href",
+      `/readings/${LECTURA.id}/result`,
+    );
+  });
+
+  test("permite abrir el feedback y resultado de una lectura contestada sin conexion", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const mock = await attachMockBackend(page, context, baseURL!, {
+      initialAuthenticated: true,
+      initialUser: { subscriptionTier: "dolly_pro" },
+      initialSelectedLanguages: ["en"],
+      initialSelectedCategories: ["science", "technology", "history"],
+      initialReadings: [LECTURA_COMPLETADA as never],
+    });
+
+    await page.goto(`/readings/${LECTURA_COMPLETADA.id}`);
+    await expect(
+      page.getByText(LECTURA_COMPLETADA.title, { exact: false }).first(),
+    ).toBeVisible();
+    await esperarServiceWorker(page);
+
+    await page
+      .getByRole("button", {
+        name: /Save to read offline|Saved on this device/i,
+      })
+      .click();
+    await expect(
+      page.getByRole("button", { name: /Saved on this device/i }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(async (resultPath) => {
+            const cache = await caches.open("doly-pages");
+            const match = await cache.match(resultPath, { ignoreVary: true });
+            return Boolean(match);
+          }, `/readings/${LECTURA_COMPLETADA.id}/result`),
+        { timeout: 15_000 },
+      )
+      .toBe(true);
+
+    await setOfflineMode(context, mock, true);
+
+    await page.goto(`/readings/${LECTURA_COMPLETADA.id}/result`);
+    await expect(
+      page.getByText(LECTURA_COMPLETADA.feedback, { exact: false }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("92", { exact: false }).first()).toBeVisible();
+    await expect(page.getByText("OFFLINE", { exact: true }).first()).toBeVisible();
+  });
+
+  test("encola consultas de palabras sin conexion y permite revisarlas y guardarlas en el glosario al reconectar", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const mock = await attachMockBackend(page, context, baseURL!, {
+      initialAuthenticated: true,
+      initialUser: { subscriptionTier: "dolly_pro" },
+      initialSelectedLanguages: ["en"],
+      initialSelectedCategories: ["technology", "history", "education"],
+      initialReadings: [LECTURA as never],
+    });
+
+    // Descargar copia local del glosario y de la lectura mientras hay red.
+    await page.goto("/glossary");
+    await expect(
+      page.getByRole("button", { name: /Descargar para leer sin conexión/i }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: /Descargar para leer sin conexión/i })
+      .click();
+    await expect(
+      page.getByRole("button", { name: /Guardado en este dispositivo/i }),
+    ).toBeVisible({ timeout: 15_000 });
+
+    await page.goto(`/readings/${LECTURA.id}`);
+    await expect(
+      page.getByText(LECTURA.title, { exact: false }).first(),
+    ).toBeVisible();
+    await esperarServiceWorker(page);
+    await page
+      .getByRole("button", {
+        name: /Save to read offline|Saved on this device/i,
+      })
+      .click();
+    await expect(
+      page.getByRole("button", { name: /Saved on this device/i }),
+    ).toBeVisible({ timeout: 15_000 });
+
+    // Desconectar y seleccionar una palabra en la lectura.
+    await setOfflineMode(context, mock, true);
+    await page
+      .locator("article span[data-token-index]", { hasText: /^coast/i })
+      .first()
+      .click();
+    const explainButton = page.getByRole("button", {
+      name: /Ask help \/ Explain/i,
+    });
+    await expect(explainButton).toBeVisible();
+    await explainButton.click();
+
+    await expect(
+      page.getByText("Lookup queued offline", { exact: false }),
+    ).toBeVisible({ timeout: 15_000 });
+
+    // Volver online y verificar sincronización, notificación y guardado en /glossary.
+    await setOfflineMode(context, mock, false);
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+
+    await expect
+      .poll(() => mock.state.explanations.length, { timeout: 30_000 })
+      .toBeGreaterThan(0);
+
+    const reviewLink = page.getByRole("link", {
+      name: /Revisar y guardar/i,
+    });
+    await expect(reviewLink).toBeVisible({ timeout: 15_000 });
+    await reviewLink.click();
+
+    await expect(
+      page.getByRole("heading", { name: /coast/i }),
+    ).toBeVisible({ timeout: 15_000 });
+
+    await page
+      .getByRole("button", { name: /Save to glossary/i })
+      .first()
+      .click();
+    await expect
+      .poll(() => mock.state.explanations[0]?.isSaved ?? false, {
+        timeout: 15_000,
+      })
+      .toBe(true);
   });
 });

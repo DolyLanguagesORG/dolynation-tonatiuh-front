@@ -7,6 +7,7 @@ import { RouteAccessGuard } from "@/components/auth";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
+import { OfflineStatusBanner } from "@/components/pwa/offline-status-banner";
 import { useAuth } from "@/context";
 import { useDisclosure } from "@/hooks";
 import { useLocale } from "@/i18n";
@@ -73,6 +74,7 @@ export function AppShell({
 
       {isImmersiveReadingRoute ? (
         <div className="flex min-w-0 flex-1 flex-col">
+          <OfflineStatusBanner />
           <main id="main-content" className="flex-1 py-6 sm:py-8 lg:py-10">
             <RouteAccessGuard>{children}</RouteAccessGuard>
           </main>
@@ -104,6 +106,7 @@ export function AppShell({
           />
 
           <div className="flex min-w-0 flex-1 flex-col">
+            <OfflineStatusBanner />
             <main id="main-content" className="flex-1 py-6 sm:py-8 lg:py-10">
               <RouteAccessGuard>{children}</RouteAccessGuard>
             </main>

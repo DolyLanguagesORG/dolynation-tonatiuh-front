@@ -7,16 +7,18 @@ import { RequireAuth } from "@/components/auth";
 import {
   ActionLink,
   Alert,
+  Badge,
   Button,
   Container,
   EmptyState,
   Eyebrow,
   Icon,
+  IconButton,
   PageHeader,
   SkeletonCard,
   StatCard,
 } from "@/components/ui";
-import { useLocale } from "@/i18n";
+import { formatMessage, useLocale } from "@/i18n";
 
 /**
  * Vista principal del Glosario Personal (`/glossary`): organiza palabras y oraciones/expresiones
@@ -44,17 +46,58 @@ export function GlossaryView() {
           eyebrow={t.glossary.eyebrow}
           title={t.glossary.title}
           subtitle={t.glossary.subtitle}
+          badges={
+            glossary.isOffline ? (
+              <Badge variant="outline">{t.glossary.offlineModeBadge}</Badge>
+            ) : undefined
+          }
           actions={
-            <ActionLink
-              href="/readings"
-              variant="secondary"
-              size="md"
-              leftIcon={<Icon name="book-open" size="sm" />}
-            >
-              {t.nav.myReadings}
-            </ActionLink>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant={glossary.isSavedOffline ? "ghost" : "secondary"}
+                size="md"
+                isLoading={glossary.isSavingOffline}
+                leftIcon={
+                  <Icon
+                    name={glossary.isSavedOffline ? "check" : "save"}
+                    size="sm"
+                  />
+                }
+                onClick={() => void glossary.saveForOffline()}
+              >
+                {glossary.isSavedOffline
+                  ? t.glossary.downloadedForOfflineButton
+                  : t.glossary.downloadForOfflineButton}
+              </Button>
+              {glossary.isSavedOffline && !glossary.isOffline && (
+                <IconButton
+                  icon="trash"
+                  size="sm"
+                  variant="ghost"
+                  aria-label={t.glossary.removeOfflineCopyButton}
+                  title={t.glossary.removeOfflineCopyButton}
+                  onClick={() => void glossary.removeOfflineCopy()}
+                />
+              )}
+              <ActionLink
+                href="/readings"
+                variant="secondary"
+                size="md"
+                leftIcon={<Icon name="book-open" size="sm" />}
+              >
+                {t.nav.myReadings}
+              </ActionLink>
+            </div>
           }
         />
+
+        {glossary.pendingWordsCount > 0 && (
+          <Alert variant="info" title={t.offline.eyebrow}>
+            {formatMessage(t.glossary.pendingWordsBanner, {
+              count: glossary.pendingWordsCount,
+            })}
+          </Alert>
+        )}
 
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <StatCard
@@ -102,7 +145,11 @@ export function GlossaryView() {
           <EmptyState
             icon="bookmark"
             title={t.glossary.emptyTitle}
-            description={t.glossary.emptyDescription}
+            description={
+              glossary.isOffline && !glossary.isSavedOffline
+                ? t.glossary.offlineNotDownloadedDescription
+                : t.glossary.emptyDescription
+            }
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 {glossary.hasActiveFilters && (

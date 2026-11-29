@@ -11,7 +11,7 @@ import {
   IconButton,
   Text,
 } from "@/components/ui";
-import { type ReadingFlowDictionary } from "@/i18n";
+import { formatMessage, type ReadingFlowDictionary } from "@/i18n";
 import {
   formatReadingLanguageBadge,
   getDifficultyMeta,
@@ -29,6 +29,7 @@ export interface ContextTranslationPopoverProps {
   isLoading: boolean;
   isSavingGlossary: boolean;
   isDeepLoading: boolean;
+  isQueuedOffline?: boolean;
   errorMessage: string | null;
   onPronounce: (text: string) => void;
   onRefresh: () => void;
@@ -54,6 +55,7 @@ export function ContextTranslationPopover({
   isLoading,
   isSavingGlossary,
   isDeepLoading,
+  isQueuedOffline = false,
   errorMessage,
   onPronounce,
   onRefresh,
@@ -130,6 +132,10 @@ export function ContextTranslationPopover({
           <Badge variant="outline">{t.readings.aiBadge}</Badge>
           <span>{t.readings.loadingContextNotice}</span>
         </div>
+      ) : isQueuedOffline && !explanationData ? (
+        <Alert variant="info" title={t.readings.wordQueuedOfflineTitle}>
+          {formatMessage(t.readings.wordQueuedOfflineDescription, { word })}
+        </Alert>
       ) : errorMessage ? (
         <Alert variant="error">{errorMessage}</Alert>
       ) : (

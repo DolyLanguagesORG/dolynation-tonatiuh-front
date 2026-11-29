@@ -56,7 +56,7 @@ async function leerAlmacen(
   try {
     return await page.evaluate(async (nombre) => {
       const db = await new Promise<IDBDatabase | null>((resolve) => {
-        const req = indexedDB.open("doly-offline", 1);
+        const req = indexedDB.open("doly-offline");
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => resolve(null);
       });
@@ -106,6 +106,7 @@ test.describe("El modo offline", () => {
     expect(guardadas[0].reading.title).toBe(LECTURA.title);
 
     // ── 2. Sin red, lo que se hace se encola ─────────────────────────────
+    mock.state.offline = true;
     await context.setOffline(true);
 
     // La app encola lo que hace. Aqui se encola **a mano** en el mismo
@@ -113,7 +114,7 @@ test.describe("El modo offline", () => {
     // es el que depende de la red).
     await page.evaluate(async (userId) => {
       const db = await new Promise<IDBDatabase | null>((resolve) => {
-        const req = indexedDB.open("doly-offline", 1);
+        const req = indexedDB.open("doly-offline");
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => resolve(null);
       });
@@ -136,6 +137,7 @@ test.describe("El modo offline", () => {
     }, mock.state.user?.id ?? 101);
 
     // ── 3. Al volver la red, la cola se vacia y llega al servidor ───────
+    mock.state.offline = false;
     await context.setOffline(false);
 
     // Playwright emula el estado de la red, pero **no** dispara el evento

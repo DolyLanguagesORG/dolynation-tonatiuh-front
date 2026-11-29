@@ -15,9 +15,17 @@ import {
   type ReadingDto,
   readingsService,
 } from "@/lib";
+import {
+  getOfflineReading,
+  isOfflineConnectivityFailure,
+  OFFLINE_SYNCED_EVENT,
+  type OfflineSyncedEventDetail,
+  updateOfflineReadingData,
+} from "@/lib/offline";
 
 /**
  * Hook de datos y métricas derivadas para la vista de Resultado (`/readings/[id]/result`).
+ * Conserva respaldo en IndexedDB para consultar calificaciones y retroalimentación sin red.
  */
 export function useEvaluationResult(rawId: string) {
   const { locale } = useLocale();
@@ -25,10 +33,13 @@ export function useEvaluationResult(rawId: string) {
 
   const readingId = Number(rawId);
   const isValidId = Number.isInteger(readingId) && readingId > 0;
+  const userId = user?.id ?? "me";
 
   const [reading, setReading] = useState<ReadingDto | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState(false);
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   const readingLanguage = resolveReadingLanguage(reading?.language, locale);
   const flowT = useMemo(
@@ -36,9 +47,25 @@ export function useEvaluationResult(rawId: string) {
     [readingLanguage],
   );
 
+  useEffect(() => {
+    if (typeof window === "undefined" || !isValidId) {
+      return;
+    }
+    const handleSynced = (event: Event) => {
+      const custom = event as CustomEvent<OfflineSyncedEventDetail>;
+      if (custom.detail?.readingIds?.includes(readingId)) {
+        setRefreshNonce((prev) => prev + 1);
+      }
+    };
+    window.addEventListener(OFFLINE_SYNCED_EVENT, handleSynced);
+    return () => {
+      window.removeEventListener(OFFLINE_SYNCED_EVENT, handleSynced);
+    };
+  }, [isValidId, readingId]);
+
   const fetchKey =
     isAuthenticated && isValidId
-      ? `${user?.id ?? "me"}-result-${readingId}`
+      ? `${userId}-result-${readingId}-${refreshNonce}`
       : null;
   const isLoading = Boolean(fetchKey && loadedKey !== fetchKey);
 
@@ -51,12 +78,32 @@ export function useEvaluationResult(rawId: string) {
       .getById(readingId)
       .then((res) => {
         if (cancelled) return;
-        setReading(res.data ?? null);
+        const nextReading = res.data ?? null;
+        setReading(nextReading);
         setErrorMessage(null);
+        setIsOffline(false);
+        if (nextReading) {
+          void updateOfflineReadingData({
+            reading: nextReading,
+            userId,
+          });
+        }
       })
-      .catch((err: unknown) => {
+      .catch(async (err: unknown) => {
         if (cancelled) return;
+
+        if (isOfflineConnectivityFailure(err)) {
+          const local = await getOfflineReading(readingId, userId);
+          if (!cancelled && local) {
+            setReading(local.reading);
+            setErrorMessage(null);
+            setIsOffline(true);
+            return;
+          }
+        }
+
         setReading(null);
+        setIsOffline(false);
         setErrorMessage(
           err instanceof ApiClientError
             ? err.getUserMessage(locale)
@@ -72,7 +119,7 @@ export function useEvaluationResult(rawId: string) {
     return () => {
       cancelled = true;
     };
-  }, [fetchKey, locale, readingId]);
+  }, [fetchKey, locale, readingId, userId]);
 
   const metrics = useMemo(() => {
     if (!reading) {
@@ -131,6 +178,7 @@ export function useEvaluationResult(rawId: string) {
     readingLanguage,
     flowT,
     errorMessage,
+    isOffline,
     ...metrics,
   };
 }

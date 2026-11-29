@@ -29,6 +29,8 @@ export interface ReadingToolbarProps {
   onOpenGlossary: () => void;
   /** Guarda explícitamente la lectura en el dispositivo para leerla sin conexión. */
   onSaveForOffline: () => void;
+  /** Elimina la copia local guardada sin borrar la lectura de la cuenta. */
+  onRemoveOfflineCopy?: () => void;
   /** Indica si la lectura ya cuenta con copia local en IndexedDB. */
   isSavedOffline: boolean;
   /** Indica si la lectura se cargó desde almacenamiento local sin red. */
@@ -50,6 +52,7 @@ export function ReadingToolbar({
   onPronounceTitle,
   onOpenGlossary,
   onSaveForOffline,
+  onRemoveOfflineCopy,
   isSavedOffline,
   isOffline = false,
 }: ReadingToolbarProps) {
@@ -132,6 +135,16 @@ export function ReadingToolbar({
                 ? t.readings.downloadedForOfflineButton
                 : t.readings.downloadForOfflineButton}
             </Button>
+            {isSavedOffline && !isOffline && onRemoveOfflineCopy && (
+              <IconButton
+                icon="trash"
+                size="xs"
+                variant="ghost"
+                aria-label={t.readings.removeOfflineCopyButton}
+                title={t.readings.removeOfflineCopyButton}
+                onClick={onRemoveOfflineCopy}
+              />
+            )}
             <Button
               variant="secondary"
               size="xs"

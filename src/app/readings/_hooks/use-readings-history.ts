@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/context";
 import { useLocale } from "@/i18n";
@@ -11,7 +11,14 @@ import {
   readingsService,
   type TargetLanguageCode,
 } from "@/lib";
-import { listOfflineReadings } from "@/lib/offline";
+import {
+  isOfflineConnectivityFailure,
+  listOfflineReadings,
+  listPendingOperations,
+  OFFLINE_CHANGED_EVENT,
+  OFFLINE_SYNCED_EVENT,
+  removeOfflineReading,
+} from "@/lib/offline";
 
 export type ReadingStatusFilter = "all" | "pending" | "completed";
 export type ReadingLanguageFilter = "all" | TargetLanguageCode;
@@ -32,6 +39,14 @@ export function useReadingsHistory() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
+  const [offlineReadingIds, setOfflineReadingIds] = useState<Set<number>>(
+    () => new Set(),
+  );
+  const [pendingEvalReadingIds, setPendingEvalReadingIds] = useState<
+    Set<number>
+  >(() => new Set());
+  const [isOffline, setIsOffline] = useState(false);
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   const [statusFilter, setStatusFilterState] =
     useState<ReadingStatusFilter>("all");
@@ -42,7 +57,67 @@ export function useReadingsHistory() {
   const [searchQuery, setSearchQueryState] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const fetchKey = isAuthenticated ? `${user?.id ?? "me"}-${locale}` : null;
+  const userId = user?.id ?? "me";
+
+  const refreshLocalState = useCallback(async () => {
+    if (!isAuthenticated) {
+      return;
+    }
+    const [localReadings, pendingOps] = await Promise.all([
+      listOfflineReadings(userId),
+      listPendingOperations(userId),
+    ]);
+    setOfflineReadingIds(new Set(localReadings.map((item) => item.id)));
+    setPendingEvalReadingIds(
+      new Set(
+        pendingOps
+          .filter((item) => item.type === "evaluate")
+          .map((item) => item.readingId),
+      ),
+    );
+  }, [isAuthenticated, userId]);
+
+  useEffect(() => {
+    if (!isAuthenticated || typeof window === "undefined") {
+      return;
+    }
+    let active = true;
+    const syncLocalState = () => {
+      void refreshLocalState().then(() => {
+        if (!active) return;
+      });
+    };
+    const handleSynced = () => {
+      syncLocalState();
+      setRefreshNonce((prev) => prev + 1);
+    };
+
+    void Promise.all([
+      listOfflineReadings(userId),
+      listPendingOperations(userId),
+    ]).then(([localReadings, pendingOps]) => {
+      if (!active) return;
+      setOfflineReadingIds(new Set(localReadings.map((item) => item.id)));
+      setPendingEvalReadingIds(
+        new Set(
+          pendingOps
+            .filter((item) => item.type === "evaluate")
+            .map((item) => item.readingId),
+        ),
+      );
+    });
+    window.addEventListener(OFFLINE_CHANGED_EVENT, syncLocalState);
+    window.addEventListener(OFFLINE_SYNCED_EVENT, handleSynced);
+    return () => {
+      active = false;
+      window.removeEventListener(OFFLINE_CHANGED_EVENT, syncLocalState);
+      window.removeEventListener(OFFLINE_SYNCED_EVENT, handleSynced);
+    };
+  }, [isAuthenticated, refreshLocalState, userId]);
+
+  const fetchKey = isAuthenticated
+    ? `${userId}-${locale}-${refreshNonce}`
+    : null;
   const isLoading = Boolean(fetchKey && loadedKey !== fetchKey);
 
   useEffect(() => {
@@ -82,18 +157,13 @@ export function useReadingsHistory() {
           pendingRes.status === "rejected"
         ) {
           const reason = completedRes.reason;
-          const isConnectivityFailure = (err: unknown) =>
-            err instanceof ApiClientError &&
-            (err.isConnectivityError ||
-              err.status === 0 ||
-              err.code === "NETWORK_ERROR");
 
           if (
-            isConnectivityFailure(completedRes.reason) &&
-            isConnectivityFailure(pendingRes.reason)
+            isOfflineConnectivityFailure(completedRes.reason) &&
+            isOfflineConnectivityFailure(pendingRes.reason)
           ) {
-            const local = await listOfflineReadings(user?.id ?? "me");
-            if (!cancelled && local.length > 0) {
+            const local = await listOfflineReadings(userId);
+            if (!cancelled) {
               const offlineReadings = local
                 .map((item) => item.reading)
                 .sort(
@@ -102,17 +172,20 @@ export function useReadingsHistory() {
                     new Date(a.createdAt).getTime(),
                 );
               setAllReadings(offlineReadings);
+              setIsOffline(true);
               setErrorMessage(null);
               return;
             }
           }
 
+          setIsOffline(false);
           setErrorMessage(
             reason instanceof ApiClientError
               ? reason.getUserMessage(locale)
               : t.readings.fetchErrorFallback,
           );
         } else {
+          setIsOffline(false);
           setErrorMessage(null);
         }
       })
@@ -125,7 +198,7 @@ export function useReadingsHistory() {
     return () => {
       cancelled = true;
     };
-  }, [fetchKey, locale, t, user?.id]);
+  }, [fetchKey, locale, t, userId]);
 
   const counts = useMemo(() => {
     let pending = 0;
@@ -223,6 +296,7 @@ export function useReadingsHistory() {
     setDeleteNotice(null);
     try {
       await readingsService.remove(readingId);
+      await removeOfflineReading(readingId, userId);
       setAllReadings((prev) => prev.filter((item) => item.id !== readingId));
       setDeleteNotice(t.readings.deleteSuccessNotice);
       return true;
@@ -238,6 +312,14 @@ export function useReadingsHistory() {
     }
   };
 
+  const handleRemoveOfflineCopy = useCallback(
+    async (readingId: number): Promise<void> => {
+      await removeOfflineReading(readingId, userId);
+      await refreshLocalState();
+    },
+    [refreshLocalState, userId],
+  );
+
   const hasActiveFilters =
     statusFilter !== "all" ||
     languageFilter !== "all" ||
@@ -246,6 +328,9 @@ export function useReadingsHistory() {
 
   return {
     isLoading,
+    isOffline,
+    offlineReadingIds,
+    pendingEvalReadingIds,
     errorMessage,
     deletingId,
     deleteError,
@@ -269,5 +354,6 @@ export function useReadingsHistory() {
     setCurrentPage,
     resetFilters,
     handleDeleteReading,
+    handleRemoveOfflineCopy,
   };
 }

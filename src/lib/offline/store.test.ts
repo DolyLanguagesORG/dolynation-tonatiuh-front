@@ -7,20 +7,55 @@
  */
 import "fake-indexeddb/auto";
 
-import type { ReadingDto } from "@/lib/api-contracts";
+import type { GlossaryEntryDto, ReadingDto } from "@/lib/api-contracts";
 import {
   clearAllOfflineData,
   clearOfflineData,
+  clearOfflineGlossary,
   createOperationId,
   enqueueOperation,
   getOfflineReading,
+  listOfflineGlossary,
   listOfflineReadings,
   listPendingOperations,
+  removeOfflineReading,
   removeOperation,
+  saveOfflineGlossary,
   saveOfflineReading,
+  updateOfflineReadingData,
+  upsertOfflineReadingExplanation,
 } from "@/lib/offline/store";
 import { syncPendingOperations } from "@/lib/offline/sync";
 import type { OutboxItem } from "@/lib/offline/types";
+
+function entradaGlosario(
+  id: number,
+  readingId = 1,
+  word = `palabra-${id}`,
+  isSaved = false,
+): GlossaryEntryDto {
+  return {
+    id,
+    readingId,
+    readingTitle: `Lectura ${readingId}`,
+    readingAvailable: true,
+    word,
+    normalizedWord: word.toLowerCase(),
+    entryType: "word",
+    language: "en",
+    difficulty: "easy",
+    context: "Context sentence.",
+    literalMeaning: "Literal",
+    explanation: `Explicacion de ${word}`,
+    wordBreakdown: [],
+    otherWaysToSay: [],
+    otherContexts: [],
+    isSaved,
+    savedAt: isSaved ? "2026-11-28T00:00:00.000Z" : null,
+    createdAt: "2026-11-28T00:00:00.000Z",
+    updatedAt: "2026-11-28T00:00:00.000Z",
+  };
+}
 
 function lectura(id: number, title = `Lectura ${id}`): ReadingDto {
   return {
@@ -89,6 +124,70 @@ describe("la capa de datos local", () => {
       expect(await getOfflineReading(1, 7)).toBeNull();
       expect(await getOfflineReading(2, 99)).not.toBeNull();
     });
+
+    it("actualiza el resultado de una lectura sin perder sus explicaciones y permite quitarla del dispositivo", async () => {
+      await saveOfflineReading({
+        reading: lectura(5),
+        explanations: [entradaGlosario(11, 5, "lighthouse")],
+        userId: 7,
+      });
+
+      await updateOfflineReadingData({
+        reading: {
+          ...lectura(5),
+          status: "completed",
+          score: 94,
+          feedback: "Great summary.",
+          passed: true,
+        },
+        userId: 7,
+      });
+
+      const updated = await getOfflineReading(5, 7);
+      expect(updated?.reading.score).toBe(94);
+      expect(updated?.explanations).toHaveLength(1);
+      expect(updated?.explanations[0].word).toBe("lighthouse");
+
+      expect(await removeOfflineReading(5, 99)).toBe(false);
+      expect(await removeOfflineReading(5, 7)).toBe(true);
+      expect(await getOfflineReading(5, 7)).toBeNull();
+    });
+  });
+
+  describe("el glosario local v2", () => {
+    it("guarda entradas de glosario aisladas por usuario y actualiza explicaciones locales", async () => {
+      await saveOfflineGlossary({
+        entries: [entradaGlosario(1, 10, "resilient", true)],
+        userId: 7,
+        replace: true,
+      });
+      await saveOfflineGlossary({
+        entries: [entradaGlosario(2, 20, "ephemeral", true)],
+        userId: 99,
+        replace: true,
+      });
+
+      expect((await listOfflineGlossary(7)).map((e) => e.word)).toEqual([
+        "resilient",
+      ]);
+      expect((await listOfflineGlossary(99)).map((e) => e.word)).toEqual([
+        "ephemeral",
+      ]);
+
+      await upsertOfflineReadingExplanation({
+        readingId: 10,
+        userId: 7,
+        entry: entradaGlosario(3, 10, "vivid", false),
+      });
+      expect(await listOfflineGlossary(7)).toHaveLength(2);
+
+      await clearOfflineGlossary(7);
+      expect(await listOfflineGlossary(7)).toHaveLength(0);
+      expect(await listOfflineGlossary(99)).toHaveLength(1);
+
+      await clearOfflineData(99);
+      expect(await listOfflineGlossary(99)).toHaveLength(0);
+    });
   });
 
   describe("la cola de operaciones", () => {
@@ -144,6 +243,54 @@ describe("la capa de datos local", () => {
 
       expect(await listPendingOperations(7)).toHaveLength(0);
     });
+
+    it("deduplica evaluaciones, palabras repetidas y cambios de glosario en la cola", async () => {
+      const e1 = await enqueueOperation({
+        type: "evaluate",
+        readingId: 10,
+        userId: 7,
+        payload: { userResponse: "v1" },
+      });
+      const e2 = await enqueueOperation({
+        type: "evaluate",
+        readingId: 10,
+        userId: 7,
+        payload: { userResponse: "v2" },
+      });
+      expect(e2.id).toBe(e1.id);
+      expect(e2.payload.userResponse).toBe("v2");
+
+      const w1 = await enqueueOperation({
+        type: "explanation",
+        readingId: 10,
+        userId: 7,
+        payload: { word: "Lighthouse" },
+      });
+      const w2 = await enqueueOperation({
+        type: "explanation",
+        readingId: 10,
+        userId: 7,
+        payload: { word: "  lighthouse  " },
+      });
+      expect(w2.id).toBe(w1.id);
+
+      const g1 = await enqueueOperation({
+        type: "glossary",
+        readingId: 10,
+        userId: 7,
+        payload: { explanationId: 50, isSaved: true },
+      });
+      const g2 = await enqueueOperation({
+        type: "glossary",
+        readingId: 10,
+        userId: 7,
+        payload: { explanationId: 50, isSaved: false },
+      });
+      expect(g2.id).toBe(g1.id);
+      expect(g2.payload.isSaved).toBe(false);
+
+      expect(await listPendingOperations(7)).toHaveLength(3);
+    });
   });
 
   describe("el sincronizador", () => {
@@ -161,6 +308,7 @@ describe("la capa de datos local", () => {
 
       expect(resultado.synced).toBe(2);
       expect(resultado.pending).toBe(0);
+      expect(resultado.outcomes).toHaveLength(2);
       expect(enviados).toHaveLength(2);
       expect(await listPendingOperations(7)).toHaveLength(0);
     });

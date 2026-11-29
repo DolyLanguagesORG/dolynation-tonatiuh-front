@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import {
   ActionLink,
+  Alert,
   Badge,
   Card,
   Container,
@@ -11,32 +12,31 @@ import {
   Text,
 } from "@/components/ui";
 import { useAuth } from "@/context";
-import { useLocale } from "@/i18n";
-import { listOfflineReadings, type OfflineReading } from "@/lib/offline";
+import { formatMessage, useLocale } from "@/i18n";
+import {
+  isOfflineGlossaryEnabled,
+  listOfflineGlossary,
+  listOfflineReadings,
+  listPendingOperations,
+  OFFLINE_CHANGED_EVENT,
+  type OfflineReading,
+  useOnlineStatus,
+} from "@/lib/offline";
 
 /**
  * Página mínima de respaldo sin conexión (`/offline`).
  *
  * El service worker la precachea para responder cuando no hay red ni una
- * copia previa en caché HTTP. Si el usuario tiene sesión hidratada y lecturas
- * guardadas en IndexedDB, las enlaza para abrirlas sin conexión.
+ * copia previa en caché HTTP. Si el usuario tiene sesión hidratada, enlaza
+ * las lecturas y el glosario guardados en IndexedDB y resume su cola pendiente.
  */
 export default function OfflinePage() {
   const { t } = useLocale();
   const { user, isAuthenticated } = useAuth();
-  const [online, setOnline] = useState(true);
+  const online = useOnlineStatus();
   const [savedReadings, setSavedReadings] = useState<OfflineReading[]>([]);
-
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
+  const [hasGlossaryCopy, setHasGlossaryCopy] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
 
   useEffect(() => {
     if (!isAuthenticated || user?.id == null) {
@@ -44,20 +44,33 @@ export default function OfflinePage() {
     }
 
     let cancelled = false;
-    void listOfflineReadings(user.id)
-      .then((items) => {
-        if (!cancelled) {
+    const loadSummary = () => {
+      void Promise.all([
+        listOfflineReadings(user.id),
+        listOfflineGlossary(user.id),
+        listPendingOperations(user.id),
+      ])
+        .then(([items, glossaryItems, pendingOps]) => {
+          if (cancelled) return;
           setSavedReadings(items);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
+          setHasGlossaryCopy(
+            glossaryItems.length > 0 || isOfflineGlossaryEnabled(user.id),
+          );
+          setPendingCount(pendingOps.length);
+        })
+        .catch(() => {
+          if (cancelled) return;
           setSavedReadings([]);
-        }
-      });
+          setHasGlossaryCopy(false);
+          setPendingCount(0);
+        });
+    };
 
+    loadSummary();
+    window.addEventListener(OFFLINE_CHANGED_EVENT, loadSummary);
     return () => {
       cancelled = true;
+      window.removeEventListener(OFFLINE_CHANGED_EVENT, loadSummary);
     };
   }, [isAuthenticated, user?.id]);
 
@@ -79,12 +92,20 @@ export default function OfflinePage() {
           {t.offline.pending}
         </Text>
 
-        {isAuthenticated && savedReadings.length > 0 ? (
+        {isAuthenticated && pendingCount > 0 ? (
+          <Alert variant="info" className="w-full">
+            {formatMessage(t.offline.pendingQueueSummary, {
+              count: pendingCount,
+            })}
+          </Alert>
+        ) : null}
+
+        {isAuthenticated && (savedReadings.length > 0 || hasGlossaryCopy) ? (
           <div className="flex w-full flex-col gap-2 border-t border-border pt-4">
             <Text variant="meta" tone="muted">
               {t.offline.savedReadingsTitle}
             </Text>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap gap-2">
               {savedReadings.map((item) => (
                 <ActionLink
                   key={item.id}
@@ -95,6 +116,11 @@ export default function OfflinePage() {
                   {item.reading.title}
                 </ActionLink>
               ))}
+              {hasGlossaryCopy && (
+                <ActionLink href="/glossary" variant="secondary" size="sm">
+                  {t.offline.savedGlossaryLink}
+                </ActionLink>
+              )}
             </div>
           </div>
         ) : null}
