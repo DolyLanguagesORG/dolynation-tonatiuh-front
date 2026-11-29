@@ -1278,4 +1278,63 @@ describe("AuthProvider onboarding & session phase transitions", () => {
       expect(result.current.user).toBeNull();
     });
   });
+
+  it("restores authenticated ready phase offline from localStorage snapshot in fresh PWA window and clears it on logout", async () => {
+    window.sessionStorage.clear();
+    window.localStorage.clear();
+    document.cookie = "doly_session=1; Path=/";
+
+    const persistedUser = makeUser({
+      id: 42,
+      email: "pwa@example.com",
+      emailVerifiedAt: "2026-11-13T00:00:00.000Z",
+      subscriptionTier: "dolly_pro",
+    });
+    window.localStorage.setItem(
+      "doly_user_snapshot",
+      JSON.stringify(persistedUser),
+    );
+
+    jest.spyOn(authService, "me").mockRejectedValue(
+      new ApiClientError({
+        code: ErrorCode.NETWORK_ERROR,
+        status: 0,
+      }),
+    );
+    jest.spyOn(authService, "logout").mockResolvedValue({
+      message: "OK",
+      data: null,
+    });
+
+    const { result } = renderHook(() => useAuth(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <AuthProvider
+          initialAuth={{
+            status: "loading",
+            user: null,
+            subscription: null,
+            languagesSettings: null,
+            categoriesSettings: null,
+            accessRequests: null,
+            subscriptionRequired: false,
+          }}
+        >
+          {children}
+        </AuthProvider>
+      ),
+    });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe("authenticated");
+      expect(result.current.accessPhase).toBe("ready");
+      expect(result.current.user?.email).toBe("pwa@example.com");
+    });
+
+    await act(async () => {
+      await result.current.logout();
+    });
+
+    expect(window.sessionStorage.getItem("doly_user_snapshot")).toBeNull();
+    expect(window.localStorage.getItem("doly_user_snapshot")).toBeNull();
+  });
 });

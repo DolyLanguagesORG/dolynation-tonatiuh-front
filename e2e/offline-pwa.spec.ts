@@ -118,6 +118,14 @@ test.describe("La PWA sin conexion (build de produccion)", () => {
       page.getByText(LECTURA.title, { exact: false }).first(),
     ).toBeVisible({ timeout: 20_000 });
 
+    // ── 2b. SIN RED: ventana nueva de PWA instalada (`sessionStorage` vacío) ─
+    const freshPwaPage = await context.newPage();
+    await freshPwaPage.goto(`/readings/${LECTURA.id}`);
+    await expect(
+      freshPwaPage.getByText(LECTURA.title, { exact: false }).first(),
+    ).toBeVisible({ timeout: 20_000 });
+    await freshPwaPage.close();
+
     // ── 3. SIN RED: la respuesta se encola ───────────────────────────────
     const encolada = await page.evaluate(async (userId) => {
       const db = await new Promise<IDBDatabase | null>((resolve) => {

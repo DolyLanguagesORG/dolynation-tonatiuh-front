@@ -467,6 +467,7 @@ export function useReadingDetail(rawId: string) {
           const baseOrigin = window.location.origin;
           const detailUrl = `${baseOrigin}/readings/${reading.id}`;
           const evaluateUrl = `${baseOrigin}/readings/${reading.id}/evaluate`;
+          void postCachePageToWorker(worker, `${baseOrigin}/`, false);
           void postCachePageToWorker(worker, `${baseOrigin}/readings`, false);
           void postCachePageToWorker(worker, `${baseOrigin}/offline`, false);
           await Promise.all([

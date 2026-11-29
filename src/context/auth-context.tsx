@@ -219,36 +219,60 @@ function hasSessionCookieFlag(): boolean {
     .some((entry) => entry.trim().startsWith(`${SESSION_FLAG_COOKIE_NAME}=1`));
 }
 
-/**
- * Persiste únicamente datos públicos de vista en `sessionStorage` para preservar el
- * nombre/correo durante el paso de selección de plan (ningún token JWT).
- */
-function saveUserSnapshot(user: AuthUser | null): void {
-  if (typeof window === "undefined") return;
+function readSnapshotFromStorage(storage: Storage): AuthUser | null {
   try {
-    if (!user) {
-      window.sessionStorage.removeItem(USER_SNAPSHOT_STORAGE_KEY);
-      return;
-    }
-    window.sessionStorage.setItem(
-      USER_SNAPSHOT_STORAGE_KEY,
-      JSON.stringify(user),
-    );
-  } catch {
-    // Sin impacto funcional si sessionStorage no está disponible.
-  }
-}
-
-function loadUserSnapshot(): AuthUser | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.sessionStorage.getItem(USER_SNAPSHOT_STORAGE_KEY);
+    const raw = storage.getItem(USER_SNAPSHOT_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AuthUser;
     return parsed && typeof parsed.email === "string" ? parsed : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * Persiste únicamente datos públicos de vista en `sessionStorage` y `localStorage`
+ * (sin tokens JWT) para conservar el estado al reabrir la PWA instalada sin red.
+ */
+function saveUserSnapshot(user: AuthUser | null): void {
+  if (typeof window === "undefined") return;
+  if (!user) {
+    try {
+      window.sessionStorage.removeItem(USER_SNAPSHOT_STORAGE_KEY);
+    } catch {
+      // Sin impacto funcional si sessionStorage no está disponible.
+    }
+    try {
+      window.localStorage.removeItem(USER_SNAPSHOT_STORAGE_KEY);
+    } catch {
+      // Sin impacto funcional si localStorage no está disponible.
+    }
+    return;
+  }
+
+  const serialized = JSON.stringify(user);
+  try {
+    window.sessionStorage.setItem(USER_SNAPSHOT_STORAGE_KEY, serialized);
+  } catch {
+    // Sin impacto funcional si sessionStorage no está disponible.
+  }
+  try {
+    window.localStorage.setItem(USER_SNAPSHOT_STORAGE_KEY, serialized);
+  } catch {
+    // Sin impacto funcional si localStorage no está disponible.
+  }
+}
+
+function loadUserSnapshot(): AuthUser | null {
+  if (typeof window === "undefined") return null;
+  const fromSession = readSnapshotFromStorage(window.sessionStorage);
+  if (fromSession) {
+    return fromSession;
+  }
+  if (!hasSessionCookieFlag()) {
+    return null;
+  }
+  return readSnapshotFromStorage(window.localStorage);
 }
 
 /**
