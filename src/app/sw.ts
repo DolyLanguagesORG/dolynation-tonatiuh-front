@@ -111,24 +111,30 @@ const serwist = new Serwist({
         sameOrigin && url.pathname.startsWith("/_next/static/"),
       handler: new CacheFirst({
         cacheName: "doly-assets",
+        matchOptions: {
+          ignoreVary: true,
+        },
         plugins: [
           new CacheableResponsePlugin({ statuses: [0, 200] }),
           new ExpirationPlugin({
-            maxEntries: 160,
+            maxEntries: 300,
             maxAgeSeconds: unAno,
           }),
         ],
       }),
     },
     {
-      // 4. Los demas assets publicos (iconos, fuentes, imagenes).
+      // 4. Los demas assets publicos (iconos, fuentes, imagenes, manifiesto).
       matcher: ({ url, sameOrigin }) =>
         sameOrigin &&
-        /\.(?:png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?|ttf|otf)$/.test(
+        /\.(?:png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?|ttf|otf|webmanifest)$/.test(
           url.pathname,
         ),
       handler: new CacheFirst({
         cacheName: "doly-static",
+        matchOptions: {
+          ignoreVary: true,
+        },
         plugins: [
           new CacheableResponsePlugin({ statuses: [0, 200] }),
           new ExpirationPlugin({
@@ -154,7 +160,59 @@ const serwist = new Serwist({
   },
 });
 
+serwist.setCatchHandler(async ({ request }) => {
+  if (request.destination === "document" || request.mode === "navigate") {
+    const precached = await serwist.matchPrecache("/offline");
+    if (precached) return precached;
+    const pagesCache = await caches.open("doly-pages");
+    const cachedOffline = await pagesCache.match(
+      new URL("/offline", self.location.origin).toString(),
+      { ignoreVary: true },
+    );
+    if (cachedOffline) return cachedOffline;
+  }
+  return Response.error();
+});
+
 serwist.addEventListeners();
+
+/**
+ * Extrae URLs unicas de chunks y fuentes estaticas de Next.js presentes en el HTML
+ * para que en modo desarrollo (sin precache de build) la página hidrate sin red.
+ */
+function extractNextStaticAssets(html: string): string[] {
+  const matches = html.match(/\/_next\/static\/[^"'\\<>\s)]+/g) ?? [];
+  const urls = new Set<string>();
+  for (const rawPath of matches) {
+    try {
+      const parsed = new URL(rawPath, self.location.origin);
+      if (parsed.origin === self.location.origin) {
+        urls.add(parsed.toString());
+      }
+    } catch {
+      // Ignorar referencias malformadas.
+    }
+  }
+  return Array.from(urls);
+}
+
+/** Cachea un recurso estático del mismo origen si no existe ya en ninguna caché. */
+async function cacheStaticAssetIfMissing(
+  cache: Cache,
+  url: string,
+): Promise<void> {
+  try {
+    if (await caches.match(url, { ignoreVary: true })) {
+      return;
+    }
+    const assetResponse = await fetch(url, { credentials: "same-origin" });
+    if (assetResponse.ok && !assetResponse.redirected) {
+      await cache.put(url, assetResponse);
+    }
+  } catch {
+    // Un asset individual no bloquea al resto.
+  }
+}
 
 /**
  * La pagina se guarda cuando se pide.
@@ -165,7 +223,7 @@ serwist.addEventListeners();
  * de mostrar lo que la persona estaba leyendo.
  *
  * Por eso la pagina le pide al service worker que guarde la URL actual en
- * cuanto este activo.
+ * cuanto este activo, junto con sus chunks `/_next/static/*` y el manifiesto.
  */
 self.addEventListener("message", (event) => {
   const datos = event.data as { type?: string; url?: string } | undefined;
@@ -181,13 +239,37 @@ self.addEventListener("message", (event) => {
       try {
         const parsedUrl = new URL(datos.url as string, self.location.origin);
         if (parsedUrl.origin !== self.location.origin) return;
-        const respuesta = await fetch(parsedUrl.toString());
-        if (!respuesta.ok) return;
-        const cache = await caches.open("doly-pages");
-        await cache.put(parsedUrl.toString(), respuesta);
+
+        const respuesta = await fetch(parsedUrl.toString(), {
+          credentials: "same-origin",
+        });
+        if (!respuesta.ok || respuesta.redirected) return;
+
+        const html = await respuesta.clone().text();
+        const pagesCache = await caches.open("doly-pages");
+        await pagesCache.put(parsedUrl.toString(), respuesta);
+
+        const [assetsCache, staticCache] = await Promise.all([
+          caches.open("doly-assets"),
+          caches.open("doly-static"),
+        ]);
+        const assetUrls = extractNextStaticAssets(html);
+        const manifestUrl = new URL(
+          "/manifest.webmanifest",
+          self.location.origin,
+        ).toString();
+
+        await Promise.all([
+          ...assetUrls.map((assetUrl) =>
+            cacheStaticAssetIfMissing(assetsCache, assetUrl),
+          ),
+          cacheStaticAssetIfMissing(staticCache, manifestUrl),
+        ]);
       } catch {
         // Si no se puede guardar, la pagina se guardara en la proxima
         // navegacion.
+      } finally {
+        event.ports?.[0]?.postMessage({ ok: true });
       }
     })(),
   );

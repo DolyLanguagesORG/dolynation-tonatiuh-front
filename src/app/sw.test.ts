@@ -68,4 +68,23 @@ describe("la estrategia del service worker", () => {
     expect(SW).toContain("DOLY_CLEAR_CACHES");
     expect(SW).toContain('caches.delete("doly-pages")');
   });
+
+  it("incluye manifest.webmanifest en el cache estatico", () => {
+    const estaticos = bloque("// 4. Los demas assets", "fallbacks:");
+    expect(estaticos).toContain("webmanifest");
+    expect(estaticos).toContain("ignoreVary: true");
+  });
+
+  it("DOLY_CACHE_PAGE extrae y cachea chunks /_next/static/ ignorando redirecciones", () => {
+    expect(SW).toContain("extractNextStaticAssets");
+    expect(SW).toContain("respuesta.redirected");
+    expect(SW).toContain("doly-assets");
+    expect(SW).toContain("/manifest.webmanifest");
+  });
+
+  it("usa setCatchHandler para respaldar navegaciones offline hacia /offline", () => {
+    expect(SW).toContain("setCatchHandler");
+    expect(SW).toContain('matchPrecache("/offline")');
+    expect(SW).toContain("doly-pages");
+  });
 });

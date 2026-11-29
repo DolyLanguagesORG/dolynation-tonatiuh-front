@@ -11,6 +11,7 @@ import {
   readingsService,
   type TargetLanguageCode,
 } from "@/lib";
+import { listOfflineReadings } from "@/lib/offline";
 
 export type ReadingStatusFilter = "all" | "pending" | "completed";
 export type ReadingLanguageFilter = "all" | TargetLanguageCode;
@@ -53,7 +54,7 @@ export function useReadingsHistory() {
       readingsService.listCompleted(),
       readingsService.listPending(),
     ])
-      .then(([completedRes, pendingRes]) => {
+      .then(async ([completedRes, pendingRes]) => {
         if (cancelled) return;
 
         const completedList =
@@ -81,6 +82,31 @@ export function useReadingsHistory() {
           pendingRes.status === "rejected"
         ) {
           const reason = completedRes.reason;
+          const isConnectivityFailure = (err: unknown) =>
+            err instanceof ApiClientError &&
+            (err.isConnectivityError ||
+              err.status === 0 ||
+              err.code === "NETWORK_ERROR");
+
+          if (
+            isConnectivityFailure(completedRes.reason) &&
+            isConnectivityFailure(pendingRes.reason)
+          ) {
+            const local = await listOfflineReadings(user?.id ?? "me");
+            if (!cancelled && local.length > 0) {
+              const offlineReadings = local
+                .map((item) => item.reading)
+                .sort(
+                  (a, b) =>
+                    new Date(b.createdAt).getTime() -
+                    new Date(a.createdAt).getTime(),
+                );
+              setAllReadings(offlineReadings);
+              setErrorMessage(null);
+              return;
+            }
+          }
+
           setErrorMessage(
             reason instanceof ApiClientError
               ? reason.getUserMessage(locale)
@@ -99,7 +125,7 @@ export function useReadingsHistory() {
     return () => {
       cancelled = true;
     };
-  }, [fetchKey, locale, t]);
+  }, [fetchKey, locale, t, user?.id]);
 
   const counts = useMemo(() => {
     let pending = 0;

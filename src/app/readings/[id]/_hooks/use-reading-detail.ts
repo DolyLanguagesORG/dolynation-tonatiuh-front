@@ -72,6 +72,43 @@ function toGlossaryEntry(
   };
 }
 
+const SW_CACHE_ACK_TIMEOUT_MS = 8_000;
+
+/**
+ * Envía `DOLY_CACHE_PAGE` al Service Worker y espera opcionalmente su acuse
+ * mediante `MessageChannel` con límite de tiempo para no bloquear la UI.
+ */
+function postCachePageToWorker(
+  worker: ServiceWorker,
+  url: string,
+  awaitAck: boolean,
+): Promise<void> {
+  if (!awaitAck || typeof MessageChannel === "undefined") {
+    worker.postMessage({ type: "DOLY_CACHE_PAGE", url });
+    return Promise.resolve();
+  }
+
+  return new Promise<void>((resolve) => {
+    const channel = new MessageChannel();
+    const timer = window.setTimeout(() => {
+      channel.port1.onmessage = null;
+      resolve();
+    }, SW_CACHE_ACK_TIMEOUT_MS);
+
+    channel.port1.onmessage = () => {
+      window.clearTimeout(timer);
+      resolve();
+    };
+
+    try {
+      worker.postMessage({ type: "DOLY_CACHE_PAGE", url }, [channel.port2]);
+    } catch {
+      window.clearTimeout(timer);
+      resolve();
+    }
+  });
+}
+
 /**
  * Hook de datos e interactividad contextual para la vista de Lectura (`/readings/[id]`).
  * Conecta selección de palabras/oraciones, caché por lectura y glosario persistente en PostgreSQL.
@@ -413,27 +450,37 @@ export function useReadingDetail(rawId: string) {
       explanations: consultedEntries,
       userId: user?.id ?? "me",
     });
-    if (saved) {
-      setIsSavedOffline(true);
-      if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-        navigator.serviceWorker.ready
-          .then((registration) => {
-            const baseOrigin = window.location.origin;
-            registration.active?.postMessage({
-              type: "DOLY_CACHE_PAGE",
-              url: `${baseOrigin}/readings/${reading.id}`,
-            });
-            registration.active?.postMessage({
-              type: "DOLY_CACHE_PAGE",
-              url: `${baseOrigin}/readings/${reading.id}/evaluate`,
-            });
-          })
-          .catch(() => {
-            // El caché HTTP se poblará al visitar las rutas.
-          });
+    if (!saved) {
+      return false;
+    }
+
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      try {
+        const registration = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise<null>((resolve) =>
+            window.setTimeout(() => resolve(null), SW_CACHE_ACK_TIMEOUT_MS),
+          ),
+        ]);
+        const worker = registration?.active;
+        if (worker) {
+          const baseOrigin = window.location.origin;
+          const detailUrl = `${baseOrigin}/readings/${reading.id}`;
+          const evaluateUrl = `${baseOrigin}/readings/${reading.id}/evaluate`;
+          void postCachePageToWorker(worker, `${baseOrigin}/readings`, false);
+          void postCachePageToWorker(worker, `${baseOrigin}/offline`, false);
+          await Promise.all([
+            postCachePageToWorker(worker, detailUrl, true),
+            postCachePageToWorker(worker, evaluateUrl, true),
+          ]);
+        }
+      } catch {
+        // El caché HTTP se poblará al visitar las rutas.
       }
     }
-    return saved;
+
+    setIsSavedOffline(true);
+    return true;
   }, [consultedEntries, reading, user?.id]);
 
   const pronounceText = useCallback(

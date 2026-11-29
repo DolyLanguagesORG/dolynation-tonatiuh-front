@@ -11,6 +11,7 @@ import {
   useLocale,
 } from "@/i18n";
 import {
+  ApiClientError,
   correlateStreakReadings,
   formatReadingLanguageBadge,
   friendsService,
@@ -26,6 +27,7 @@ import {
   type TargetLanguageCode,
   usersService,
 } from "@/lib";
+import { listOfflineReadings } from "@/lib/offline";
 
 export interface HomeReadingItem {
   id: string;
@@ -180,7 +182,7 @@ export function useHomeDashboard() {
       friendsService.listFriends(),
     ])
       .then(
-        ([
+        async ([
           completedRes,
           pendingRes,
           streakRes,
@@ -205,6 +207,26 @@ export function useHomeDashboard() {
           ) {
             pendingList.push(...pendingRes.value.data);
             merged.push(...pendingRes.value.data);
+          }
+
+          if (
+            completedRes.status === "rejected" &&
+            pendingRes.status === "rejected"
+          ) {
+            const isConnectivityFailure = (err: unknown) =>
+              err instanceof ApiClientError &&
+              (err.isConnectivityError ||
+                err.status === 0 ||
+                err.code === "NETWORK_ERROR");
+            if (
+              isConnectivityFailure(completedRes.reason) &&
+              isConnectivityFailure(pendingRes.reason)
+            ) {
+              const local = await listOfflineReadings(user?.id ?? "me");
+              if (!cancelled && local.length > 0) {
+                merged.push(...local.map((item) => item.reading));
+              }
+            }
           }
 
           merged.sort(
@@ -279,7 +301,7 @@ export function useHomeDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [fetchKey, locale]);
+  }, [fetchKey, locale, user?.id]);
 
   const firstNameDisplay =
     user?.fullName?.trim().split(/\s+/)[0] ||

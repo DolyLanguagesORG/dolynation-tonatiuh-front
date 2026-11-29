@@ -42,7 +42,11 @@ export function useOfflineSync(): void {
   }, [sincronizar]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
+    if (
+      typeof window === "undefined" ||
+      !("serviceWorker" in navigator) ||
+      navigator.onLine === false
+    ) {
       return;
     }
     navigator.serviceWorker.ready
@@ -56,6 +60,26 @@ export function useOfflineSync(): void {
         // Sin service worker: la app sigue funcionando sin modo offline.
       });
   }, [pathname]);
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      !("serviceWorker" in navigator) ||
+      navigator.onLine === false
+    ) {
+      return;
+    }
+    navigator.serviceWorker.ready
+      .then((registro) => {
+        registro.active?.postMessage({
+          type: "DOLY_CACHE_PAGE",
+          url: new URL("/offline", window.location.origin).toString(),
+        });
+      })
+      .catch(() => {
+        // El calentamiento de /offline es mejor esfuerzo.
+      });
+  }, []);
 }
 
 /**
