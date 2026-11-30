@@ -119,6 +119,7 @@ export function computePopoverPosition(params: {
 export function TourOverlay() {
   const {
     activeTour,
+    runContext,
     currentStep,
     stepIndex,
     totalSteps,
@@ -239,6 +240,16 @@ export function TourOverlay() {
 
   const isLastStep = stepIndex + 1 >= totalSteps;
 
+  /**
+   * El texto del paso puede depender de lo que la persona tiene ya (un
+   * glosario vacío no se explica igual que uno lleno). Se resuelve aquí, en
+   * el momento de pintarlo, para que el texto esté siempre al día.
+   */
+  const stepBody =
+    typeof currentStep.body === "function"
+      ? currentStep.body(runContext)
+      : currentStep.body;
+
   const handleTrapFocus = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.key !== "Tab") return;
     const focusables = popoverRef.current?.querySelectorAll<HTMLElement>(
@@ -317,7 +328,7 @@ export function TourOverlay() {
         </Heading>
 
         <Text id={bodyId} variant="body" tone="body">
-          {currentStep.body}
+          {stepBody}
         </Text>
 
         {/* La barra de progreso. */}
