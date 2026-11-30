@@ -6,7 +6,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { getUserAccountSummary } from "@/components/layout/user-display";
 import { Icon } from "@/components/ui";
 import { useAuth } from "@/context";
-import { useTour } from "@/components/tour/tour-engine";
 import { formatMessage, useLocale } from "@/i18n";
 
 /**
@@ -16,7 +15,6 @@ import { formatMessage, useLocale } from "@/i18n";
 export function UserMenuDropdown({ pathname }: { pathname: string }) {
   const { t } = useLocale();
   const { user, accessPhase, isAuthenticated, logout } = useAuth();
-  const { openHub } = useTour();
   const [isOpen, setIsOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -195,26 +193,6 @@ export function UserMenuDropdown({ pathname }: { pathname: string }) {
                 <span>{t.nav.profileAndProgress}</span>
               </Link>
             )}
-
-            {/* El hub de ayuda tambien desde el menu de la cuenta: en
-                movil los iconos de la cabecera se ocultan. */}
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setIsOpen(false);
-                openHub();
-              }}
-              className="flex w-full items-center gap-2.5 rounded-base px-2.5 py-2 text-left text-xs font-medium text-heading transition-colors hover:bg-neutral-secondary-soft"
-            >
-              <Icon
-                name="help-circle"
-                size="sm"
-                aria-hidden="true"
-                className="text-muted"
-              />
-              <span>{t.tour.hub.title}</span>
-            </button>
 
             <div role="separator" className="my-1.5 border-t border-default" />
 

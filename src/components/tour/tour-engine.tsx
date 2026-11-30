@@ -37,6 +37,13 @@ export interface TourController {
   tours: TourDefinition[];
   /** Lo que se sabe del usuario ahora mismo (lo publican las pantallas). */
   runContext: TourRunContext;
+  /** El recorrido de la pantalla en la que está la persona (si hay uno). */
+  currentRouteTour: TourDefinition | null;
+  /**
+   * Abre la ayuda de la pantalla actual: arranca su recorrido y, si la
+   * pantalla no tiene ninguno, abre el hub con todos.
+   */
+  openCurrentScreenHelp: () => void;
   /** El recorrido que se está mostrando (si hay alguno). */
   activeTour: TourDefinition | null;
   /** El paso actual (si hay alguno). */
@@ -183,6 +190,18 @@ export function TourProvider({
   const currentStep = steps[stepIndex] ?? null;
   const isRunning = activeTour !== null;
 
+  /**
+   * El recorrido de la pantalla en la que está la persona.
+   *
+   * Cada recorrido declara la ruta en la que vive (`/readings/*` es la
+   * lectura concreta, no el listado). Es lo que hace que el botón de
+   * ayuda abra **el** recorrido de la pantalla, no el hub entero.
+   */
+  const currentRouteTour = useMemo(
+    () => tours.find((tour) => matchesTourRoute(pathname, tour.route)) ?? null,
+    [tours, pathname],
+  );
+
   const close = useCallback(() => {
     setActiveTourId(null);
     setStepIndex(0);
@@ -262,6 +281,14 @@ export function TourProvider({
   const publishRunContext = useCallback((patch: Partial<TourRunContext>) => {
     setRunContext((previous) => ({ ...previous, ...patch }));
   }, []);
+
+  const openCurrentScreenHelp = useCallback(() => {
+    if (currentRouteTour) {
+      start(currentRouteTour.id);
+      return;
+    }
+    setIsHubOpen(true);
+  }, [currentRouteTour, start]);
 
   const openHub = useCallback(() => setIsHubOpen(true), []);
   const closeHub = useCallback(() => setIsHubOpen(false), []);
@@ -357,6 +384,8 @@ export function TourProvider({
     () => ({
       tours,
       runContext,
+      currentRouteTour,
+      openCurrentScreenHelp,
       activeTour,
       currentStep,
       stepIndex,
@@ -381,6 +410,8 @@ export function TourProvider({
     [
       tours,
       runContext,
+      currentRouteTour,
+      openCurrentScreenHelp,
       activeTour,
       currentStep,
       stepIndex,
@@ -420,6 +451,8 @@ export function TourProvider({
 const NOOP_TOUR_CONTROLLER: TourController = {
   tours: [],
   runContext: EMPTY_TOUR_RUN_CONTEXT,
+  currentRouteTour: null,
+  openCurrentScreenHelp: () => {},
   activeTour: null,
   currentStep: null,
   stepIndex: 0,
