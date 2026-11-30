@@ -25,7 +25,7 @@ export function DifficultySelectorSection({
   const t = getDictionary(locale);
 
   return (
-    <fieldset className="flex flex-col gap-3">
+    <fieldset className="flex flex-col gap-3" data-tour="generate-difficulty">
       <legend>
         <Eyebrow tone="muted" as="span">
           {title}

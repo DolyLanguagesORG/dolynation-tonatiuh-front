@@ -310,6 +310,7 @@ export function StudyParametersForm({
               aria-busy={study.isSubmitting}
               leftIcon={<Icon name="sparkles" size="sm" />}
               className="normal-case tracking-normal"
+              data-tour="generate-submit"
             >
               {study.isSubmitting
                 ? t.study.generatingButton

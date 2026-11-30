@@ -5,6 +5,7 @@ import { ReadingCompletionFooter } from "@/app/readings/[id]/_components/reading
 import { ReadingGlossaryDrawer } from "@/app/readings/[id]/_components/reading-glossary-drawer";
 import { ReadingToolbar } from "@/app/readings/[id]/_components/reading-toolbar";
 import { useReadingDetail } from "@/app/readings/[id]/_hooks/use-reading-detail";
+import { useTourRunContext } from "@/components/tour";
 import { RequireAuth } from "@/components/auth";
 import {
   ActionLink,
@@ -28,6 +29,12 @@ export function ReadingDetailView({ readingId }: ReadingDetailViewProps) {
   const detail = useReadingDetail(readingId);
 
   useImmersionDocumentLanguage(detail.reading?.language);
+
+  // El recorrido de "leer y evaluar" necesita saber si esta lectura ya fue
+  // evaluada: el paso de la evaluación solo tiene sentido si no lo está.
+  useTourRunContext({
+    isReadingEvaluated: detail.reading?.status === "completed",
+  });
 
   return (
     <RequireAuth>

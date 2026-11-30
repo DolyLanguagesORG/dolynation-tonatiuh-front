@@ -1720,6 +1720,102 @@
             "body": "Qui ci sono le tue preferenze (lingue e categorie), la tua serie nel mese e il tuo piano di abbonamento."
           }
         }
+      },
+      "generate": {
+        "title": "Crea una lettura",
+        "summary": "Come si imposta una lettura: lingua, argomenti, difficoltà e lunghezza.",
+        "steps": {
+          "language": {
+            "title": "La lingua di studio",
+            "body": "È la lingua in cui vuoi esercitarti. Il testo uscirà in quella lingua, non in quella dell'interfaccia. Se il tuo piano ne include più di una, puoi averne più di una attive insieme."
+          },
+          "category": {
+            "title": "Gli ambiti tematici",
+            "body": "Di cosa parla la lettura: sistemi, cognizione, storia... Con meno di tre categorie l'app non ti lascia generare, quindi scegline almeno tre."
+          },
+          "difficulty": {
+            "title": "La complessità",
+            "body": "Il livello del vocabolario e delle frasi. Comincia da facile se è la tua prima lettura: capirla tutta conta più che il fatto che sia difficile."
+          },
+          "size": {
+            "title": "La lunghezza",
+            "body": "Quante parole ha la lettura. Breve per il quotidiano; lunga quando hai tempo e vuoi leggerla con calma."
+          },
+          "submit": {
+            "title": "Genera",
+            "body": "Qui comincia la storia. L'app la scrive, la salva in Le mie letture e ti ci porta. Ci vogliono un paio di minuti: non ricaricare la pagina. Se la quota di oggi è finita, il pulsante te lo dice."
+          }
+        }
+      },
+      "read": {
+        "title": "Leggere e valutare",
+        "summary": "Come si legge una storia e come si verifica quanto hai capito.",
+        "steps": {
+          "toolbar": {
+            "title": "La barra della lettura",
+            "body": "Qui cambi la dimensione del testo, ascolti il titolo e decidi se lasci la lettura sul dispositivo per leggerla senza connessione."
+          },
+          "article": {
+            "title": "Il testo",
+            "body": "Clicca su una parola per evidenziarla e fai doppio clic per selezionare tutta la frase. Ogni parola evidenziata può essere analizzata dall'IA e salvata nel glossario."
+          },
+          "glossary": {
+            "title": "Il glossario della lettura",
+            "body": "Questo pulsante apre il pannello laterale: lì vedi la spiegazione della parola che hai evidenziato e decidi se salvarla. Non serve salvare tutte."
+          },
+          "offline": {
+            "title": "Leggere senza connessione",
+            "body": "Puoi lasciare la lettura sul dispositivo e continuare a leggerla senza internet. Quando torna la rete, tutto quello che hai fatto viene inviato da solo."
+          },
+          "footer": {
+            "title": "Continua con la valutazione",
+            "body": "Quando hai finito, rispondi alle domande per vedere quanto hai capito e quali parole ti mancavano. Se la salti, non succede niente: puoi tornare alla lettura quando vuoi."
+          }
+        }
+      },
+      "profile": {
+        "title": "Il tuo profilo e il tuo piano",
+        "summary": "Dove stanno le tue preferenze, la tua serie e il tuo abbonamento.",
+        "steps": {
+          "overview": {
+            "title": "La tua scheda",
+            "body": "Il tuo nome, il tuo piano attivo e i tuoi numeri: letture totali, letture approvate, vocabolario attivo e precisione complessiva."
+          },
+          "streak": {
+            "title": "Il tuo calendario",
+            "body": "Ogni giorno che leggi, la serie sale di un giorno. Qui vedi tutto il mese: i giorni completati, quelli che no e l'obiettivo quotidiano."
+          },
+          "preferences": {
+            "title": "Le tue preferenze",
+            "body": "Le lingue in cui ti eserciti e gli argomenti che ti interessano. Cambiarle cambia quello che l'app ti propone, e alcuni cambiamenti hanno un limite."
+          },
+          "subscription": {
+            "title": "Il tuo abbonamento",
+            "body": "Il piano che hai, quanto ti resta oggi (letture, consultazioni IA, categorie e lingue) e lo storico dei pagamenti. Da qui si cambia anche piano."
+          }
+        }
+      },
+      "glossary": {
+        "title": "Il tuo glossario",
+        "summary": "Le parole che hai salvato, con la traduzione e il contesto.",
+        "steps": {
+          "stats": {
+            "title": "Quello che hai",
+            "body": "Quante voci hai, quante sono parole, quante sono frasi e quante ne hai salvate per rivedere."
+          },
+          "filters": {
+            "title": "I filtri",
+            "body": "Puoi vedere solo quello che hai salvato o tutto quello che hai consultato, e filtrare per la lingua della lettura."
+          },
+          "search": {
+            "title": "Cerca",
+            "body": "Cerca per la parola, per la frase o per il contesto in cui l'hai trovata."
+          },
+          "entry": {
+            "title": "Le tue voci",
+            "body": "Ogni voce ha la traduzione, la definizione e il frammento della lettura dove l'hai vista. Da qui puoi anche cancellarla."
+          }
+        }
       }
     }
   }

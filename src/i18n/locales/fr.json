@@ -1720,6 +1720,102 @@
             "body": "Vos préférences (langues et catégories), votre série sur le mois et votre formule d'abonnement sont ici."
           }
         }
+      },
+      "generate": {
+        "title": "Créer une lecture",
+        "summary": "Comment se règle une lecture : langue, thèmes, difficulté et longueur.",
+        "steps": {
+          "language": {
+            "title": "La langue cible",
+            "body": "C'est la langue que vous voulez pratiquer. Le texte y sera, pas dans la langue de l'interface. Si votre formule en inclut plusieurs, vous pouvez en avoir plusieurs actives à la fois."
+          },
+          "category": {
+            "title": "Les domaines thématiques",
+            "body": "Les sujets dont la lecture parle : systèmes, cognition, histoire... Avec moins de trois catégories, l'application refuse de générer : choisissez-en au moins trois."
+          },
+          "difficulty": {
+            "title": "La complexité",
+            "body": "Le niveau du vocabulaire et des phrases. Commencez par facile si c'est votre première lecture : la comprendre entièrement compte plus que le fait qu'elle soit difficile."
+          },
+          "size": {
+            "title": "La longueur",
+            "body": "Combien de mots a la lecture. Courte pour le quotidien ; longue quand vous avez le temps et voulez la lire tranquillement."
+          },
+          "submit": {
+            "title": "Générer",
+            "body": "C'est ici que l'histoire commence. L'application l'écrit, l'enregistre dans Mes lectures et vous y amène. Cela prend quelques minutes : ne rechargez pas la page. Si votre quota du jour est épuisé, le bouton vous le dira."
+          }
+        }
+      },
+      "read": {
+        "title": "Lire et évaluer",
+        "summary": "Comment lire une histoire et vérifier ce que vous avez compris.",
+        "steps": {
+          "toolbar": {
+            "title": "La barre de lecture",
+            "body": "Ici vous changez la taille du texte, écoutez le titre et décidez si vous gardez la lecture sur l'appareil pour la lire hors connexion."
+          },
+          "article": {
+            "title": "Le texte",
+            "body": "Cliquez sur un mot pour le surligner, et deux fois pour sélectionner toute la phrase. Chaque mot surligné peut être analysé par l'IA et enregistré dans votre glossaire."
+          },
+          "glossary": {
+            "title": "Le glossaire de la lecture",
+            "body": "Ce bouton ouvre le panneau latéral : vous y voyez l'explication du mot surligné et décidez si vous le gardez. Il n'est pas nécessaire de tout garder."
+          },
+          "offline": {
+            "title": "Lire hors connexion",
+            "body": "Vous pouvez laisser la lecture sur l'appareil et continuer à la lire sans internet. Au retour du réseau, tout ce que vous avez fait est envoyé automatiquement."
+          },
+          "footer": {
+            "title": "Continuer avec l'évaluation",
+            "body": "Une fois terminé, répondez aux questions pour voir ce que vous avez compris et quels mots il vous manquait. Si vous la sautez, il ne se passe rien : vous pouvez revenir à la lecture quand vous voulez."
+          }
+        }
+      },
+      "profile": {
+        "title": "Votre profil et votre formule",
+        "summary": "Où sont vos préférences, votre série et votre abonnement.",
+        "steps": {
+          "overview": {
+            "title": "Votre dossier",
+            "body": "Votre nom, votre formule active et vos chiffres : lectures au total, lectures validées, vocabulaire actif et précision globale."
+          },
+          "streak": {
+            "title": "Votre calendrier",
+            "body": "Chaque jour où vous lisez, la série gagne un jour. Ici vous voyez tout le mois : les jours complétés, ceux qui ne l'ont pas été et l'objectif quotidien."
+          },
+          "preferences": {
+            "title": "Vos préférences",
+            "body": "Les langues que vous pratiquez et les thèmes qui vous intéressent. Les changer change ce que l'application vous propose, et certains changements sont limités."
+          },
+          "subscription": {
+            "title": "Votre abonnement",
+            "body": "La formule que vous avez, ce qu'il vous reste aujourd'hui (lectures, requêtes IA, catégories et langues) et l'historique des paiements. C'est aussi ici qu'on change de formule."
+          }
+        }
+      },
+      "glossary": {
+        "title": "Votre glossaire",
+        "summary": "Les mots que vous avez gardés, avec leur traduction et leur contexte.",
+        "steps": {
+          "stats": {
+            "title": "Ce que vous avez",
+            "body": "Combien d'entrées vous avez, combien sont des mots, combien sont des phrases et combien vous avez gardées pour réviser."
+          },
+          "filters": {
+            "title": "Les filtres",
+            "body": "Vous pouvez voir seulement ce que vous avez gardé ou tout ce que vous avez consulté, et filtrer par la langue de la lecture."
+          },
+          "search": {
+            "title": "Rechercher",
+            "body": "Cherchez par le mot, par la phrase ou par le contexte où vous l'avez trouvé."
+          },
+          "entry": {
+            "title": "Vos entrées",
+            "body": "Chaque entrée contient la traduction, la définition et le fragment de la lecture où vous l'avez vue. Vous pouvez aussi la supprimer d'ici."
+          }
+        }
       }
     }
   }

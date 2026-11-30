@@ -65,6 +65,7 @@ export function GlossaryEntryCard({
       lang={cardLanguage}
       padding="lg"
       className="flex flex-col gap-4 border-default-medium"
+      data-tour="glossary-entry"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-2">
