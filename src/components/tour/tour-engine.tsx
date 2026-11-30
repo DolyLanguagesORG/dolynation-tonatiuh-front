@@ -24,6 +24,7 @@ import {
   type TourStep,
 } from "./tour-types";
 import { useNavigationGuardContext } from "@/context/navigation-guard-context";
+import { useIsHydrated } from "@/hooks/use-is-hydrated";
 
 /**
  * El id del contenedor de la app. Durante un recorrido se vuelve **inerte**
@@ -39,6 +40,8 @@ export interface TourController {
   runContext: TourRunContext;
   /** El recorrido de la pantalla en la que está la persona (si hay uno). */
   currentRouteTour: TourDefinition | null;
+  /** ¿Hay un candado de navegación activo (una operación en curso)? */
+  hasActiveGuard: boolean;
   /**
    * Abre la ayuda de la pantalla actual: arranca su recorrido y, si la
    * pantalla no tiene ninguno, abre el hub con todos.
@@ -386,6 +389,7 @@ export function TourProvider({
       runContext,
       currentRouteTour,
       openCurrentScreenHelp,
+      hasActiveGuard,
       activeTour,
       currentStep,
       stepIndex,
@@ -412,6 +416,7 @@ export function TourProvider({
       runContext,
       currentRouteTour,
       openCurrentScreenHelp,
+      hasActiveGuard,
       activeTour,
       currentStep,
       stepIndex,
@@ -453,6 +458,7 @@ const NOOP_TOUR_CONTROLLER: TourController = {
   runContext: EMPTY_TOUR_RUN_CONTEXT,
   currentRouteTour: null,
   openCurrentScreenHelp: () => {},
+  hasActiveGuard: false,
   activeTour: null,
   currentStep: null,
   stepIndex: 0,
@@ -488,13 +494,37 @@ export function useTour(): TourController {
  * necesitan, para que las anclas existan y no haya que saltarse pasos.
  */
 export function useTourHost(tourId: TourId, isReady: boolean): void {
-  const { pendingTourId, startPendingTour } = useTour();
+  const { pendingTourId, startPendingTour, hasSeen, start, hasActiveGuard } =
+    useTour();
+  const isHydrated = useIsHydrated();
 
   useEffect(() => {
-    if (!isReady) return;
-    if (pendingTourId !== tourId) return;
-    startPendingTour(tourId);
-  }, [isReady, pendingTourId, tourId, startPendingTour]);
+    if (!isHydrated || !isReady) return;
+
+    // Alguien lo pidio desde el hub: queda pendiente de esta pantalla.
+    if (pendingTourId === tourId) {
+      startPendingTour(tourId);
+      return;
+    }
+
+    // Hay una operacion en curso (generando, pagando, guardando): no se
+    // interrumpe con un recorrido.
+    if (hasActiveGuard) return;
+
+    // Es la primera vez que la persona llega a esta pantalla: se le
+    // ensena sola. Si lo completa o lo salta, queda marcado y no vuelve.
+    if (hasSeen(tourId)) return;
+    start(tourId);
+  }, [
+    isHydrated,
+    isReady,
+    pendingTourId,
+    tourId,
+    startPendingTour,
+    hasSeen,
+    start,
+    hasActiveGuard,
+  ]);
 }
 
 /**

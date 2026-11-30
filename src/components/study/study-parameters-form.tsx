@@ -120,7 +120,8 @@ export function StudyParametersForm({
 
   // El recorrido de "crear una lectura" espera a que las opciones esten
   // cargadas: hasta entonces sus anclas (los grupos de opciones) no existen.
-  useTourHost("generate", !study.isLoading);
+  // Y no se interrumpe una generacion en curso.
+  useTourHost("generate", !study.isLoading && !study.isSubmitting);
 
   if (study.isLoading) {
     return (
