@@ -87,7 +87,10 @@ export interface TourDefinition {
   id: TourId;
   title: string;
   summary: string;
-  /** La ruta donde vive el recorrido (la tarjeta del hub la sugiere). */
+  /**
+   * La ruta donde vive el recorrido. Si termina en `*`, es un prefijo
+   * (`/readings/*` es la lectura concreta, no el listado).
+   */
   route: string;
   /**
    * La versión del contenido. Si sube, el recorrido vuelve a ofrecerse:
@@ -95,4 +98,17 @@ export interface TourDefinition {
    */
   version: number;
   steps: TourStep[];
+}
+
+/**
+ * ¿La ruta actual es la de un recorrido?
+ *
+ * Se usa para decidir si un recorrido puede empezar ya o si hay que navegar
+ * primero a su pantalla.
+ */
+export function matchesTourRoute(pathname: string, route: string): boolean {
+  if (route.endsWith("*")) {
+    return pathname.startsWith(route.slice(0, -1));
+  }
+  return pathname === route;
 }

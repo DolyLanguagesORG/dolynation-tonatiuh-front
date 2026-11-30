@@ -143,7 +143,8 @@ export function buildTourDefinitions(t: Dictionary): TourDefinition[] {
       id: "read",
       title: read.title,
       summary: read.summary,
-      route: "/readings",
+      // La lectura concreta, no el listado: el recorrido va sobre el texto.
+      route: "/readings/*",
       version: 1,
       steps: [
         {

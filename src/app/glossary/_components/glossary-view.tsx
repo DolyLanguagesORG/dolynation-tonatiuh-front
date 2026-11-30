@@ -1,6 +1,7 @@
 "use client";
 
 import { GlossaryEntryCard } from "@/app/glossary/_components/glossary-entry-card";
+import { useTourHost } from "@/components/tour/tour-engine";
 import { GlossaryFiltersBar } from "@/app/glossary/_components/glossary-filters-bar";
 import { useGlossary } from "@/app/glossary/_hooks/use-glossary";
 import { RequireAuth } from "@/components/auth";
@@ -38,6 +39,10 @@ export function GlossaryView() {
     glossary.typeFilter === "all" &&
     wordEntries.length > 0 &&
     phraseEntries.length > 0;
+
+  // El recorrido del glosario espera a que las entradas esten cargadas: hasta
+  // entonces la lista (y su ancla) no existe.
+  useTourHost("glossary", !glossary.isLoading);
 
   return (
     <RequireAuth>

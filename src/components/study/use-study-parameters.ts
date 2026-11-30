@@ -607,6 +607,11 @@ export function useStudyParameters(
     } finally {
       captcha.reset();
       setIsSubmitting(false);
+      // La generacion termino (bien o mal), asi que el candado de navegacion
+      // se levanta: si no, al saltar al error se queda bloqueado el
+      // `beforeunload` y la persona no puede salir de la pantalla hasta que
+      // el efecto que lo registra se limpie (y ese limpio llega tarde).
+      allowNextNavigation();
     }
   };
 
@@ -690,6 +695,11 @@ export function useStudyParameters(
     } finally {
       captcha.reset();
       setIsSubmitting(false);
+      // La generacion termino (bien o mal), asi que el candado de navegacion
+      // se levanta: si no, al saltar al error se queda bloqueado el
+      // `beforeunload` y la persona no puede salir de la pantalla hasta que
+      // el efecto que lo registra se limpie (y ese limpio llega tarde).
+      allowNextNavigation();
     }
   };
 

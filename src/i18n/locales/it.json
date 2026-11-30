@@ -1817,6 +1817,26 @@
           }
         }
       }
+    },
+    "hub": {
+      "title": "Aiuto e tutorial",
+      "description": "Percorsi brevi per usare l'app senza perderti.",
+      "eyebrow": "[GUIDA DELL'APP] / AIUTO",
+      "cardDescription": "Ripeti qualsiasi percorso quando vuoi: quello di benvenuto, quello per creare una lettura, quello per leggere e valutare, quello del profilo e quello del glossario.",
+      "openButton": "Vedi i percorsi",
+      "start": "Inizia",
+      "inProgress": "In corso",
+      "needsReading": "Serve almeno una lettura per vedere questo percorso.",
+      "needsReadingAction": "Nessuna lettura",
+      "footnoteSeen": "Hai già fatto il percorso di benvenuto. Puoi ripetere qualsiasi percorso quando vuoi.",
+      "footnoteNew": "Il percorso di benvenuto ti aspetta: meno di un minuto."
+    },
+    "welcome": {
+      "title": "Ti mostriamo come funziona l'app",
+      "description": "Un percorso di meno di un minuto su tutto quello che puoi fare qui.",
+      "body": "Se preferisci, lo saltiamo: il pulsante di aiuto resta nella barra in alto per quando ti serve.",
+      "start": "Vedi il percorso",
+      "skip": "Non ora"
     }
   }
 }

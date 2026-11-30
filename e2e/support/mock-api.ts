@@ -186,6 +186,11 @@ export interface MockBackendConfig {
   initialLastLanguageChangeAt?: string | null;
   initialLanguageChangeCredits?: number;
   initialReadings?: MockReading[];
+  /**
+   * Si el navegador de la prueba se comporta como alguien que ya hizo el
+   * recorrido de bienvenida. Por omision, si.
+   */
+  initialTourSeen?: boolean;
   initialExplanations?: MockGlossaryEntry[];
   initialAccessRequests?: MockAccessRequest[];
   initialAdminUsers?: MockAdminUser[];
@@ -349,6 +354,29 @@ export async function attachMockBackend(
     config.validVerificationToken ?? "valid-verify-token";
   const validResetToken = config.validResetToken ?? "valid-reset-token";
   const categoryDailyLimit = config.categoryDailyLimit ?? 20;
+
+  // Por omision, el navegador de las pruebas se comporta como el de una
+  // persona que **ya vio** el recorrido de bienvenida: si no, el modal
+  // bloquearia la app en cada prueba (es un <dialog> modal).
+  // Las pruebas del tour piden lo contrario con `initialTourSeen: false`.
+  if (config.initialTourSeen ?? true) {
+    await context.addInitScript(() => {
+      try {
+        window.localStorage.setItem(
+          "doly.tour.v1",
+          JSON.stringify({
+            basics: {
+              status: "completed",
+              version: 1,
+              updatedAt: new Date().toISOString(),
+            },
+          }),
+        );
+      } catch {
+        // Sin almacenamiento: da igual.
+      }
+    });
+  }
 
   const defaultUser: MockUserState = {
     id: 101,

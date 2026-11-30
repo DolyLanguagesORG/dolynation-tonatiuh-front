@@ -4,6 +4,8 @@ import { LearningPreferencesCard } from "@/app/profile/_components/learning-pref
 import { ProfileOverviewCard } from "@/app/profile/_components/profile-overview-card";
 import { StreakCalendarCard } from "@/app/profile/_components/streak-calendar-card";
 import { SubscriptionPlanCard } from "@/app/profile/_components/subscription-plan-card";
+import { TourHelpCard } from "@/components/tour/tour-help-card";
+import { useTourHost } from "@/components/tour/tour-engine";
 import { useProfileData } from "@/app/profile/_hooks/use-profile-data";
 import { RequireAuth } from "@/components/auth";
 import {
@@ -27,6 +29,10 @@ function ProfileContent() {
     null;
 
   const checkoutTier = data.checkoutSession?.tier ?? "dolly_plus";
+
+  // El recorrido del perfil espera a que los datos esten cargados: hasta
+  // entonces las tarjetas (y sus anclas) no existen.
+  useTourHost("profile", !data.isLoading);
   const isUnlockCheckout = data.checkoutKind === "language_unlock";
 
   return (
@@ -92,6 +98,8 @@ function ProfileContent() {
             customCategoryError={data.customCategoryError}
             onClearCustomCategoryError={data.clearCustomCategoryError}
           />
+
+          <TourHelpCard />
 
           <SubscriptionPlanCard
             t={t}

@@ -1817,6 +1817,26 @@
           }
         }
       }
+    },
+    "hub": {
+      "title": "Aide et tutoriels",
+      "description": "Des parcours courts pour utiliser l'application sans vous perdre.",
+      "eyebrow": "[GUIDE DE L'APPLICATION] / AIDE",
+      "cardDescription": "Refaites n'importe quel parcours quand vous voulez : celui de bienvenue, celui pour créer une lecture, celui pour lire et évaluer, celui du profil et celui du glossaire.",
+      "openButton": "Voir les parcours",
+      "start": "Commencer",
+      "inProgress": "En cours",
+      "needsReading": "Il vous faut au moins une lecture pour voir ce parcours.",
+      "needsReadingAction": "Aucune lecture",
+      "footnoteSeen": "Vous avez déjà fait le parcours de bienvenue. Vous pouvez refaire n'importe lequel quand vous voulez.",
+      "footnoteNew": "Le parcours de bienvenue vous attend : moins d'une minute."
+    },
+    "welcome": {
+      "title": "Voici comment fonctionne l'application",
+      "description": "Un parcours de moins d'une minute sur tout ce que vous pouvez faire ici.",
+      "body": "Si vous préférez, on le saute : le bouton d'aide restera dans la barre du haut pour quand vous en aurez besoin.",
+      "start": "Voir le parcours",
+      "skip": "Pas maintenant"
     }
   }
 }
