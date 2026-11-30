@@ -1,4 +1,4 @@
-# DolyNation Frontend — `dolynation-tonatiuh-front` (`v2.2.0`)
+# DolyNation Frontend — `dolynation-tonatiuh-front` (`v2.3.0`)
 
 Aplicación web y **PWA** de **DolyNation**, plataforma académica de
 comprensión lectora contextual asistida por inteligencia artificial. Construida
@@ -13,7 +13,7 @@ con **Next.js `16.4.6`** (App Router), **React `19.3.1`** y **Tailwind CSS 4**.
 > y la documentación central en
 > [`dolynation-ehecatl-docs`](https://github.com/DolyLanguagesORG/dolynation-ehecatl-docs).
 
-## Stack y capacidades (`v2.2.0`)
+## Stack y capacidades (`v2.3.0`)
 
 - **Framework**: Next.js `16.4.6` (App Router, Turbopack, `output: 'standalone'`)
 - **UI y tema**: React `19.3.1`, Tailwind CSS 4, Flowbite (`flowbite-react`) y tema Blanco y Negro editorial (`Newsreader`, `Geist`, `Geist Mono`)
