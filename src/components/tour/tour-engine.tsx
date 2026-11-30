@@ -11,9 +11,12 @@ import {
   type ReactNode,
 } from "react";
 
+import { usePathname } from "next/navigation";
+
 import { getTourRecord, writeTourStatus } from "./tour-storage";
 import {
   EMPTY_TOUR_RUN_CONTEXT,
+  matchesTourRoute,
   type TourAction,
   type TourDefinition,
   type TourId,
@@ -30,6 +33,8 @@ import { useNavigationGuardContext } from "@/context/navigation-guard-context";
 export const TOUR_APP_ROOT_ID = "doly-app-root";
 
 export interface TourController {
+  /** Todos los recorridos disponibles. */
+  tours: TourDefinition[];
   /** El recorrido que se está mostrando (si hay alguno). */
   activeTour: TourDefinition | null;
   /** El paso actual (si hay alguno). */
@@ -40,6 +45,14 @@ export interface TourController {
   totalSteps: number;
   /** ¿Hay un recorrido en marcha? */
   isRunning: boolean;
+  /** El recorrido pendiente: el que pidió el hub y espera a su pantalla. */
+  pendingTourId: TourId | null;
+  /** ¿El hub de ayuda está abierto? */
+  isHubOpen: boolean;
+  /** Abre el hub de ayuda (la lista de recorridos). */
+  openHub: () => void;
+  /** Cierra el hub de ayuda. */
+  closeHub: () => void;
   /** Empieza un recorrido por su id. */
   start: (tourId: TourId) => void;
   /** El paso siguiente (o termina el recorrido si era el último). */
@@ -54,6 +67,20 @@ export interface TourController {
   hasSeen: (tourId: TourId) => boolean;
   /** Las páginas publican lo que saben del estado real del usuario. */
   publishRunContext: (patch: Partial<TourRunContext>) => void;
+  /**
+   * Pide un recorrido. Si la pantalla actual no es la suya, queda **pendiente**
+   * y arranca en cuanto la pantalla avise de que está lista.
+   */
+  requestTour: (tourId: TourId) => void;
+  /**
+   * La pantalla que hospeda un recorrido avisa de que ya puede empezar.
+   */
+  startPendingTour: (tourId: TourId) => void;
+  /**
+   * Marca un recorrido como visto sin haberlo recorrido (la persona lo
+   * saltó en el modal de bienvenida).
+   */
+  dismiss: (tourId: TourId) => void;
   /**
    * El overlay avisa de que el ancla de un paso no aparece: el motor decide
    * si se salta el paso o aborta el recorrido.
@@ -105,10 +132,21 @@ export function TourProvider({
 }: TourProviderProps) {
   const [activeTourId, setActiveTourId] = useState<TourId | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
+  /**
+   * El recorrido que se pidió pero cuya pantalla todavía no está lista.
+   *
+   * Vive en el motor (que está en el layout) para que sobreviva a una
+   * navegación: el hub pide el recorrido, navega a la pantalla, y esa
+   * pantalla avisa cuando sus datos han llegado.
+   */
+  const [pendingTourId, setPendingTourId] = useState<TourId | null>(null);
+  /** El hub de ayuda (la lista de recorridos). */
+  const [isHubOpen, setIsHubOpen] = useState(false);
   const [runContext, setRunContext] = useState<TourRunContext>({
     ...EMPTY_TOUR_RUN_CONTEXT,
     ...initialRunContext,
   });
+  const pathname = usePathname();
   /** El elemento que tenía el foco antes de empezar: hay que devolvérselo. */
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -223,6 +261,51 @@ export function TourProvider({
     setRunContext((previous) => ({ ...previous, ...patch }));
   }, []);
 
+  const openHub = useCallback(() => setIsHubOpen(true), []);
+  const closeHub = useCallback(() => setIsHubOpen(false), []);
+
+  /**
+   * Pide un recorrido.
+   *
+   * Si la pantalla actual es la del recorrido, empieza ya. Si no, queda
+   * pendiente: la pantalla de destino lo arranca cuando esté lista (sus
+   * datos ya han cargado y sus anclas existen).
+   */
+  const requestTour = useCallback(
+    (tourId: TourId) => {
+      const tour = tours.find((item) => item.id === tourId);
+      if (!tour) return;
+      if (matchesTourRoute(pathname, tour.route)) {
+        setPendingTourId(null);
+        start(tourId);
+        return;
+      }
+      setPendingTourId(tourId);
+    },
+    [tours, pathname, start],
+  );
+
+  /** La pantalla avisa de que ya puede arrancar el recorrido pendiente. */
+  const startPendingTour = useCallback(
+    (tourId: TourId) => {
+      if (pendingTourId !== tourId) return;
+      setPendingTourId(null);
+      start(tourId);
+    },
+    [pendingTourId, start],
+  );
+
+  /** Marca un recorrido como visto sin haberlo recorrido. */
+  const dismiss = useCallback(
+    (tourId: TourId) => {
+      const tour = tours.find((item) => item.id === tourId);
+      if (!tour) return;
+      writeTourStatus(tourId, "skipped", tour.version);
+      emitTourEvent("skip", { tourId });
+    },
+    [tours],
+  );
+
   /**
    * Se llama cuando el ancla de un paso no aparece.
    *
@@ -270,11 +353,16 @@ export function TourProvider({
 
   const value = useMemo<TourController>(
     () => ({
+      tours,
       activeTour,
       currentStep,
       stepIndex,
       totalSteps: steps.length,
       isRunning,
+      pendingTourId,
+      isHubOpen,
+      openHub,
+      closeHub,
       start,
       next,
       previous,
@@ -282,14 +370,22 @@ export function TourProvider({
       finish,
       hasSeen,
       publishRunContext,
+      requestTour,
+      startPendingTour,
+      dismiss,
       reportMissingAnchor,
     }),
     [
+      tours,
       activeTour,
       currentStep,
       stepIndex,
       steps.length,
       isRunning,
+      pendingTourId,
+      isHubOpen,
+      openHub,
+      closeHub,
       start,
       next,
       previous,
@@ -297,6 +393,9 @@ export function TourProvider({
       finish,
       hasSeen,
       publishRunContext,
+      requestTour,
+      startPendingTour,
+      dismiss,
       reportMissingAnchor,
     ],
   );
@@ -309,15 +408,55 @@ export function TourProvider({
 /**
  * El control del recorrido.
  *
- * Lanza un error si se usa fuera del proveedor: es un fallo de montaje, no
- * algo que deba pasar en silencio.
+ * Si no hay proveedor, devuelve un control **vacío**: el recorrido es una
+ * mejora, no una pieza crítica, y un componente que lo use (el botón de la
+ * cabecera, la tarjeta del perfil) no puede romperse por no estar dentro del
+ * proveedor. En la app siempre lo está (el layout monta el `TourRoot`).
  */
+const NOOP_TOUR_CONTROLLER: TourController = {
+  tours: [],
+  activeTour: null,
+  currentStep: null,
+  stepIndex: 0,
+  totalSteps: 0,
+  isRunning: false,
+  pendingTourId: null,
+  isHubOpen: false,
+  openHub: () => {},
+  closeHub: () => {},
+  start: () => {},
+  next: () => {},
+  previous: () => {},
+  skip: () => {},
+  finish: () => {},
+  hasSeen: () => false,
+  publishRunContext: () => {},
+  requestTour: () => {},
+  startPendingTour: () => {},
+  dismiss: () => {},
+  reportMissingAnchor: () => {},
+};
+
 export function useTour(): TourController {
   const context = useContext(TourContext);
-  if (!context) {
-    throw new Error("useTour debe usarse dentro de un <TourProvider>.");
-  }
-  return context;
+  return context ?? NOOP_TOUR_CONTROLLER;
+}
+
+/**
+ * La pantalla que **hospeda** un recorrido avisa de que ya puede arrancar.
+ *
+ * Se usa con `isReady`: las pantallas que cargan datos (la lectura, el
+ * perfil, el glosario) solo arrancan el recorrido cuando ya tienen lo que
+ * necesitan, para que las anclas existan y no haya que saltarse pasos.
+ */
+export function useTourHost(tourId: TourId, isReady: boolean): void {
+  const { pendingTourId, startPendingTour } = useTour();
+
+  useEffect(() => {
+    if (!isReady) return;
+    if (pendingTourId !== tourId) return;
+    startPendingTour(tourId);
+  }, [isReady, pendingTourId, tourId, startPendingTour]);
 }
 
 /**

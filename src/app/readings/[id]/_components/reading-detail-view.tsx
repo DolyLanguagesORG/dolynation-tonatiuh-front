@@ -5,7 +5,7 @@ import { ReadingCompletionFooter } from "@/app/readings/[id]/_components/reading
 import { ReadingGlossaryDrawer } from "@/app/readings/[id]/_components/reading-glossary-drawer";
 import { ReadingToolbar } from "@/app/readings/[id]/_components/reading-toolbar";
 import { useReadingDetail } from "@/app/readings/[id]/_hooks/use-reading-detail";
-import { useTourRunContext } from "@/components/tour";
+import { useTourHost, useTourRunContext } from "@/components/tour/tour-engine";
 import { RequireAuth } from "@/components/auth";
 import {
   ActionLink,
@@ -35,6 +35,10 @@ export function ReadingDetailView({ readingId }: ReadingDetailViewProps) {
   useTourRunContext({
     isReadingEvaluated: detail.reading?.status === "completed",
   });
+
+  // El recorrido de "leer y evaluar" espera a que la lectura esté cargada:
+  // hasta entonces sus anclas (el texto, el pie) no existen.
+  useTourHost("read", Boolean(detail.reading));
 
   return (
     <RequireAuth>

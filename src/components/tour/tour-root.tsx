@@ -5,7 +5,9 @@ import { type ReactNode, useMemo } from "react";
 import { useAuth } from "@/context";
 import { useLocale } from "@/i18n";
 import { buildTourDefinitions } from "./tour-definitions";
-import { TourProvider } from "./tour-engine";
+import { TourProvider, useTour } from "./tour-engine";
+import { TourAutoStart } from "./tour-auto-start";
+import { TourHubDialog } from "./tour-hub-dialog";
 import { TourOverlay } from "./tour-overlay";
 
 export interface TourRootProps {
@@ -33,6 +35,25 @@ export function TourRoot({ children }: TourRootProps) {
     >
       {children}
       <TourOverlay />
+      <TourHost />
     </TourProvider>
+  );
+}
+
+/**
+ * El hub de ayuda y el recorrido de bienvenida.
+ *
+ * Viven dentro del proveedor (necesitan su estado) pero fuera del contenido
+ * de la app: el motor pone `inert` en el contenedor de la app mientras un
+ * recorrido corre, y el hub tiene que seguir siendo interactivo.
+ */
+function TourHost() {
+  const { isHubOpen, closeHub } = useTour();
+
+  return (
+    <>
+      <TourHubDialog open={isHubOpen} onClose={closeHub} />
+      <TourAutoStart />
+    </>
   );
 }
