@@ -9,6 +9,7 @@ import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { OfflineStatusBanner } from "@/components/pwa/offline-status-banner";
 import { TOUR_APP_ROOT_ID } from "@/components/tour";
+import { TourHelpFab } from "@/components/tour/tour-help-fab";
 import { useAuth } from "@/context";
 import { useDisclosure } from "@/hooks";
 import { useLocale } from "@/i18n";
@@ -75,6 +76,13 @@ export function AppShell({
           isAuthRoute={isAuthRoute}
         />
       )}
+
+      {/* El boton de ayuda flotante: esta en todas las pantallas de la
+          app (tambien en la lectura, que no tiene cabecera), pero no en
+          las de acceso (alli no hay nada que ensenar). Va dentro del
+          contenedor de la app: asi se vuelve inerte con ella mientras hay
+          un recorrido en marcha. */}
+      {!isAuthRoute && <TourHelpFab />}
 
       {isImmersiveReadingRoute ? (
         <div className="flex min-w-0 flex-1 flex-col">

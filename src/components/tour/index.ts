@@ -16,7 +16,7 @@ export {
   type TourController,
   type TourProviderProps,
 } from "@/components/tour/tour-engine";
-export { TourHelpButton } from "@/components/tour/tour-help-button";
+export { TourHelpFab } from "@/components/tour/tour-help-fab";
 export { TourHelpCard } from "@/components/tour/tour-help-card";
 export { TourHubDialog } from "@/components/tour/tour-hub-dialog";
 export {

@@ -18,6 +18,7 @@ import {
   type IconName,
 } from "@/components/ui";
 import { useAuth } from "@/context";
+import { useTour } from "@/components/tour/tour-engine";
 import { useLocale } from "@/i18n";
 import {
   correlateStreakReadings,
@@ -46,6 +47,7 @@ function SidebarContent({ onItemClick }: { onItemClick?: () => void }) {
   const pathname = usePathname();
   const { t } = useLocale();
   const { accessPhase, isAuthenticated, user } = useAuth();
+  const { openHub } = useTour();
   const isAdminSession =
     accessPhase === "admin" || user?.role === "admin";
   const [pendingFriendsCount, setPendingFriendsCount] = useState(0);
@@ -207,6 +209,23 @@ function SidebarContent({ onItemClick }: { onItemClick?: () => void }) {
             ))}
           </SidebarItemGroup>
         </SidebarItems>
+
+        {/* La unica entrada que trae TODOS los recorridos: el boton de
+            ayuda flotante abre el de la pantalla en la que estas. */}
+        {!isAdminSession && (
+          <button
+            type="button"
+            onClick={() => {
+              onItemClick?.();
+              openHub();
+            }}
+            data-testid="tour-hub-link"
+            className="flex min-h-9 items-center gap-2.5 whitespace-nowrap rounded-base border-l-[3px] border-transparent px-2.5 py-1.5 text-left text-[13px] font-medium text-body transition-colors hover:bg-neutral-secondary-medium hover:text-heading"
+          >
+            <Icon name="help-circle" size="sm" />
+            <span className="flex-1 truncate">{t.tour.hub.title}</span>
+          </button>
+        )}
       </div>
     </FlowbiteSidebar>
   );

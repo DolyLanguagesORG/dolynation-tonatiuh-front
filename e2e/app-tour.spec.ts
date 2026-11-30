@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { attachMockBackend, type MockReading } from "./support/mock-api";
 
@@ -38,6 +38,22 @@ async function attachReadyAccount(
   });
 }
 
+/**
+ * Cierra el modal de bienvenida.
+ *
+ * Solo sale en el inicio (es el momento de entrar en la app), asi que en
+ * las demas pantallas no se espera a nada.
+ */
+async function skipWelcome(page: Page) {
+  if (new URL(page.url()).pathname !== "/") return;
+  const welcome = page.getByRole("dialog", {
+    name: "Te enseñamos cómo funciona la app",
+  });
+  await welcome.waitFor({ state: "visible", timeout: 15_000 });
+  await page.getByRole("button", { name: "Ahora no" }).click();
+  await expect(welcome).toHaveCount(0);
+}
+
 test.describe("Recorridos guiados de la app (el tour)", () => {
   test("la primera vez ofrece el recorrido de bienvenida y lo recuerda", async ({
     page,
@@ -53,7 +69,6 @@ test.describe("Recorridos guiados de la app (el tour)", () => {
       name: "Te enseñamos cómo funciona la app",
     });
     await expect(welcome).toBeVisible();
-    await expect(welcome).toContainText("Te enseñamos cómo funciona la app");
 
     await page.getByRole("button", { name: "Ver el recorrido" }).click();
 
@@ -79,7 +94,7 @@ test.describe("Recorridos guiados de la app (el tour)", () => {
     ).toHaveCount(0);
   });
 
-  test("el botón de ayuda abre el hub con todos los recorridos", async ({
+  test("el boton flotante esta en todas las pantallas, incluso en la lectura", async ({
     page,
     context,
     baseURL,
@@ -87,14 +102,44 @@ test.describe("Recorridos guiados de la app (el tour)", () => {
     await attachReadyAccount(page, context, baseURL!);
 
     await page.goto("/");
+    await skipWelcome(page);
+    await expect(page.getByTestId("tour-help-button")).toBeVisible();
 
-    // El modal de bienvenida sale siempre la primera vez: se salta.
-    await page
-      .getByRole("dialog", { name: "Te enseñamos cómo funciona la app" })
-      .waitFor();
-    await page.getByRole("button", { name: "Ahora no" }).click();
+    // La pantalla de lectura no tiene cabecera: el boton sigue ahi.
+    await page.goto("/readings/501");
+    await expect(page.getByTestId("tour-help-button")).toBeVisible();
+  });
+
+  test("el boton flotante abre el recorrido de la pantalla en la que estas", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await attachReadyAccount(page, context, baseURL!);
+
+    await page.goto("/profile");
+    await skipWelcome(page);
 
     await page.getByTestId("tour-help-button").click();
+
+    // En el perfil, el boton abre el recorrido DEL PERFIL (no el hub).
+    const popover = page.getByTestId("tour-popover");
+    await expect(popover).toBeVisible();
+    await expect(popover).toContainText("Tu expediente");
+    await expect(page.getByTestId("tour-spotlight")).toBeVisible();
+  });
+
+  test("la entrada Ayuda del menu es la unica que trae todos los recorridos", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await attachReadyAccount(page, context, baseURL!);
+
+    await page.goto("/");
+    await skipWelcome(page);
+
+    await page.getByTestId("tour-hub-link").click();
 
     const hub = page.getByRole("dialog", { name: "Ayuda y tutoriales" });
     await expect(hub).toBeVisible();
@@ -113,16 +158,10 @@ test.describe("Recorridos guiados de la app (el tour)", () => {
   }) => {
     await attachReadyAccount(page, context, baseURL!);
 
-    // El modal de bienvenida sale en el inicio; en el perfil no.
     await page.goto("/");
-    await page
-      .getByRole("dialog", { name: "Te enseñamos cómo funciona la app" })
-      .waitFor();
-    await page.getByRole("button", { name: "Ahora no" }).click();
+    await skipWelcome(page);
 
-    await page.goto("/profile");
-
-    await page.getByTestId("tour-help-button").click();
+    await page.getByTestId("tour-hub-link").click();
     const hub = page.getByRole("dialog", { name: "Ayuda y tutoriales" });
     await expect(hub).toBeVisible();
     // Se elige POR TITULO: anadir un recorrido no debe romper la prueba.
@@ -148,19 +187,9 @@ test.describe("Recorridos guiados de la app (el tour)", () => {
     await attachReadyAccount(page, context, baseURL!);
 
     await page.goto("/");
-
-    await page
-      .getByRole("dialog", { name: "Te enseñamos cómo funciona la app" })
-      .waitFor();
-    await page.getByRole("button", { name: "Ahora no" }).click();
+    await skipWelcome(page);
 
     await page.getByTestId("tour-help-button").click();
-    await page
-      .getByRole("dialog", { name: "Ayuda y tutoriales" })
-      .getByRole("button", { name: "Empezar" })
-      .first()
-      .click();
-
     await expect(page.getByTestId("tour-popover")).toBeVisible();
 
     await page.keyboard.press("Escape");

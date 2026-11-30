@@ -6,7 +6,6 @@ import { useState } from "react";
 
 import { ActionLink, Button, Icon, IconButton } from "@/components/ui";
 import { UserMenuDropdown } from "@/components/layout/user-menu-dropdown";
-import { TourHelpButton } from "@/components/tour/tour-help-button";
 import { useAuth } from "@/context";
 import { formatMessage, useLocale } from "@/i18n";
 import { LocaleSelector } from "@/components/layout/locale-selector";
@@ -229,36 +228,30 @@ export function Header({
           )}
 
           {isAuthenticated && !isAdminSession && (
-            <>
-              {/* El boton de ayuda se ve siempre (tambien en movil): el
-                  tutorial tiene que estar a un clic. */}
-              <TourHelpButton />
-
-              <div className="hidden items-center gap-1 sm:flex">
-                <ActionLink
-                  href="/glossary"
-                  variant="ghost"
-                  size="xs"
-                  aria-label={t.meta.savedAnnotations}
-                  title={t.meta.savedAnnotations}
-                  className="px-2"
-                  data-tour="header-glossary"
-                >
-                  <Icon name="bookmark" size="md" />
-                </ActionLink>
-                <ActionLink
-                  href="/profile"
-                  variant="ghost"
-                  size="xs"
-                  aria-label={t.meta.settings}
-                  title={t.meta.settings}
-                  className="px-2"
-                  data-tour="header-settings"
-                >
-                  <Icon name="settings" size="md" />
-                </ActionLink>
-              </div>
-            </>
+            <div className="hidden items-center gap-1 sm:flex">
+              <ActionLink
+                href="/glossary"
+                variant="ghost"
+                size="xs"
+                aria-label={t.meta.savedAnnotations}
+                title={t.meta.savedAnnotations}
+                className="px-2"
+                data-tour="header-glossary"
+              >
+                <Icon name="bookmark" size="md" />
+              </ActionLink>
+              <ActionLink
+                href="/profile"
+                variant="ghost"
+                size="xs"
+                aria-label={t.meta.settings}
+                title={t.meta.settings}
+                className="px-2"
+                data-tour="header-settings"
+              >
+                <Icon name="settings" size="md" />
+              </ActionLink>
+            </div>
           )}
 
           <span

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Button, Icon, type IconName, Text } from "@/components/ui";
@@ -9,7 +9,7 @@ import { readingsService } from "@/lib";
 import { type ReadingDto } from "@/lib/api-contracts";
 import { useTour } from "./tour-engine";
 import { TourDialog, type TourDialogHandle } from "./tour-dialog";
-import { type TourId } from "./tour-types";
+import { type TourDefinition, type TourId } from "./tour-types";
 
 export interface TourHubDialogProps {
   open: boolean;
@@ -27,6 +27,24 @@ const TOUR_ICONS: Record<TourId, IconName> = {
 };
 
 /**
+ * La pantalla donde vive un recorrido.
+ *
+ * El recorrido de leer necesita una lectura concreta (no el listado), asi
+ * que su ruta se resuelve con la primera lectura que tenga la persona. Si no
+ * tiene ninguna, no hay a donde ir.
+ */
+function resolveTourRoute(
+  tour: TourDefinition,
+  firstReadingId?: number,
+): string | null {
+  if (tour.route.endsWith("*")) {
+    if (!firstReadingId) return null;
+    return `${tour.route.slice(0, -1)}${firstReadingId}`;
+  }
+  return tour.route;
+}
+
+/**
  * El hub de ayuda: la lista de todos los recorridos.
  *
  * Es la puerta de entrada única. Se abre desde el botón `?` de la cabecera y
@@ -40,6 +58,7 @@ export function TourHubDialog({ open, onClose }: TourHubDialogProps) {
   const { tours, activeTour, requestTour, hasSeen } = useTour();
   const { t } = useLocale();
   const router = useRouter();
+  const pathname = usePathname();
   const dialogRef = useRef<TourDialogHandle>(null);
   const [readings, setReadings] = useState<ReadingDto[] | null>(null);
 
@@ -67,22 +86,23 @@ export function TourHubDialog({ open, onClose }: TourHubDialogProps) {
     };
   }, [open]);
 
-  const startTour = (tourId: TourId, route: string): void => {
+  const startTour = (tour: TourDefinition): void => {
     // El diálogo se cierra **antes** de arrancar: mientras un `<dialog>`
     // nativo está abierto (`showModal()`), el resto del documento queda
     // inerte y los botones del recorrido no funcionarían.
     dialogRef.current?.close();
     onClose();
 
-    if (route.startsWith("/readings/")) {
-      const reading = readings?.[0];
-      if (!reading) return;
-      requestTour(tourId);
-      router.push(`/readings/${reading.id}`);
-      return;
-    }
+    const target = resolveTourRoute(tour, readings?.[0]?.id);
+    if (!target) return;
 
-    requestTour(tourId);
+    // Si la pantalla actual no es la del recorrido, se navega: el recorrido
+    // queda pendiente y la pantalla de destino lo arranca cuando esté lista
+    // (sus datos ya han cargado y sus anclas existen).
+    if (target !== pathname) {
+      router.push(target);
+    }
+    requestTour(tour.id);
   };
 
   return (
@@ -118,7 +138,7 @@ export function TourHubDialog({ open, onClose }: TourHubDialogProps) {
                   size="xs"
                   disabled={hasNoReading}
                   className="shrink-0 normal-case tracking-normal"
-                  onClick={() => startTour(tour.id, tour.route)}
+                  onClick={() => startTour(tour)}
                 >
                   {isRunning
                     ? t.tour.hub.inProgress
