@@ -10,6 +10,7 @@ import {
   REFRESH_COOKIE_NAME,
 } from "@/lib/server/auth-cookies";
 import { backendInternalUrl } from "@/lib/server/backend-url";
+import { validateBffCsrf } from "@/lib/server/bff-csrf";
 import { sanitizeUpstreamErrorForBrowser } from "@/lib/server/bff-error-sanitizer";
 import {
   type BffRefreshContext,
@@ -335,6 +336,18 @@ async function proxy(request: NextRequest, path: string[]): Promise<Response> {
       405,
       "METHOD_NOT_ALLOWED",
       "Operación no permitida.",
+    );
+  }
+
+  const csrfCheck = validateBffCsrf(request);
+  if (!csrfCheck.allowed) {
+    const csrfHeaders = new Headers();
+    csrfHeaders.set("vary", "Origin");
+    return apiError(
+      403,
+      "RESOURCE_FORBIDDEN",
+      "La solicitud fue rechazada por validación de origen.",
+      csrfHeaders,
     );
   }
 
