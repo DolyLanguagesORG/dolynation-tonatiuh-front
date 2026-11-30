@@ -1720,6 +1720,102 @@
             "body": "Your preferences (languages and categories), your streak over the month and your subscription plan are all here."
           }
         }
+      },
+      "generate": {
+        "title": "Create a reading",
+        "summary": "How a reading is set up: language, topics, difficulty and length.",
+        "steps": {
+          "language": {
+            "title": "The target language",
+            "body": "This is the language you want to practise. The text will be in that language, not in the language of the interface. If your plan includes more than one, you can have several active at once."
+          },
+          "category": {
+            "title": "The subject areas",
+            "body": "The topics the reading will talk about: systems, cognition, history... With fewer than three categories the app will not let you generate, so pick at least three."
+          },
+          "difficulty": {
+            "title": "The complexity",
+            "body": "The level of the vocabulary and the sentences. Start with easy if this is your first reading: understanding it completely matters more than it being hard."
+          },
+          "size": {
+            "title": "The length",
+            "body": "How many words the reading has. Short for everyday use; long when you have time and want to take it calmly."
+          },
+          "submit": {
+            "title": "Generate",
+            "body": "This is where the story starts. The app writes it, saves it under My readings and takes you to it. It takes a few minutes: do not reload the page. If your daily quota is used up, the button will tell you."
+          }
+        }
+      },
+      "read": {
+        "title": "Read and evaluate",
+        "summary": "How to read a story and how to check how much you understood.",
+        "steps": {
+          "toolbar": {
+            "title": "The reading toolbar",
+            "body": "Here you change the text size, listen to the title and decide whether to keep the reading on your device to read it offline."
+          },
+          "article": {
+            "title": "The text",
+            "body": "Click any word to highlight it, and double click to select the whole sentence. Every highlighted word can be looked up with AI and saved to your glossary."
+          },
+          "glossary": {
+            "title": "The reading glossary",
+            "body": "This button opens the side panel: there you see the explanation of the word you highlighted and decide whether to save it. You do not have to save them all."
+          },
+          "offline": {
+            "title": "Read offline",
+            "body": "You can keep the reading on your device and keep reading it without internet. When the network is back, everything you did is sent automatically."
+          },
+          "footer": {
+            "title": "Continue to the evaluation",
+            "body": "When you are done, answer the questions to see how much you understood and which words you were missing. If you skip it, nothing happens: you can go back to the reading whenever you want."
+          }
+        }
+      },
+      "profile": {
+        "title": "Your profile and plan",
+        "summary": "Where your preferences, your streak and your subscription live.",
+        "steps": {
+          "overview": {
+            "title": "Your record",
+            "body": "Your name, your active plan and your numbers: total readings, approved readings, active vocabulary and overall accuracy."
+          },
+          "streak": {
+            "title": "Your calendar",
+            "body": "Every day you read, the streak goes up. Here you see the whole month: the days you completed, the ones you did not and the daily goal."
+          },
+          "preferences": {
+            "title": "Your preferences",
+            "body": "The languages you practise in and the topics you care about. Changing them changes what the app suggests, and some changes are limited."
+          },
+          "subscription": {
+            "title": "Your subscription",
+            "body": "The plan you have, what is left today (readings, AI lookups, categories and languages) and your payment history. You can also change your plan from here."
+          }
+        }
+      },
+      "glossary": {
+        "title": "Your glossary",
+        "summary": "The words you saved, with their translation and their context.",
+        "steps": {
+          "stats": {
+            "title": "What you have",
+            "body": "How many entries you have, how many are words, how many are phrases and how many you saved to review."
+          },
+          "filters": {
+            "title": "The filters",
+            "body": "You can see only what you saved or everything you looked up, and filter by the language of the reading."
+          },
+          "search": {
+            "title": "Search",
+            "body": "Search by the word, by the phrase or by the context where you found it."
+          },
+          "entry": {
+            "title": "Your entries",
+            "body": "Each entry has the translation, the definition and the fragment of the reading where you saw it. You can also delete it from here."
+          }
+        }
       }
     }
   }
