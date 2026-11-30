@@ -18,6 +18,7 @@ import {
   type IconName,
 } from "@/components/ui";
 import { useAuth } from "@/context";
+import { usePwaInstall } from "@/components/pwa/use-pwa-install";
 import { useTour } from "@/components/tour/tour-engine";
 import { useLocale } from "@/i18n";
 import {
@@ -48,6 +49,7 @@ function SidebarContent({ onItemClick }: { onItemClick?: () => void }) {
   const { t } = useLocale();
   const { accessPhase, isAuthenticated, user } = useAuth();
   const { openHub } = useTour();
+  const { showInstallButton, isPrompting, install } = usePwaInstall();
   const isAdminSession =
     accessPhase === "admin" || user?.role === "admin";
   const [pendingFriendsCount, setPendingFriendsCount] = useState(0);
@@ -224,6 +226,30 @@ function SidebarContent({ onItemClick }: { onItemClick?: () => void }) {
           >
             <Icon name="help-circle" size="sm" />
             <span className="flex-1 truncate">{t.tour.hub.title}</span>
+          </button>
+        )}
+
+        {showInstallButton && (
+          <button
+            type="button"
+            disabled={isPrompting}
+            onClick={() => {
+              onItemClick?.();
+              void install();
+            }}
+            data-testid="sidebar-install-app"
+            className="flex min-h-9 items-center gap-2.5 whitespace-nowrap rounded-base border-l-[3px] border-transparent px-2.5 py-1.5 text-left text-[13px] font-medium text-body transition-colors hover:bg-neutral-secondary-medium hover:text-heading disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Icon
+              name={isPrompting ? "loader" : "download"}
+              size="sm"
+              className={isPrompting ? "animate-spin" : undefined}
+            />
+            <span className="flex-1 truncate">
+              {isPrompting
+                ? t.pwaInstall.installingLabel
+                : t.pwaInstall.sidebarButton}
+            </span>
           </button>
         )}
       </div>

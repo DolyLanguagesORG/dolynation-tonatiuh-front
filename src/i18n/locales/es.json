@@ -1,4 +1,27 @@
 {
+  "pwaInstall": {
+    "sidebarButton": "Instalar app",
+    "installingLabel": "Instalando...",
+    "installedToast": "DolyNation se instaló en tu dispositivo.",
+    "dialogTitle": "Instalar DolyNation",
+    "dialogSubtitle": "Ábrela como aplicación en pantalla completa y estudia tus lecturas guardadas incluso sin internet.",
+    "dialogCloseAria": "Cerrar instrucciones de instalación",
+    "dialogGotItButton": "Entendido",
+    "iosTitle": "En iPhone o iPad (Safari)",
+    "iosStep1": "Toca el botón Compartir en la barra inferior o superior de Safari.",
+    "iosStep2": "Desliza hacia abajo y elige «Agregar a pantalla de inicio».",
+    "iosStep3": "Pulsa «Agregar» en la esquina superior derecha para fijar el ícono.",
+    "chromiumTitle": "En Chrome, Edge o Brave",
+    "chromiumIntro": "Si el navegador no mostró el cuadro automático (por ejemplo tras descartarlo o desinstalar la app recientemente), puedes instalarla manualmente:",
+    "chromiumStep1": "Busca el ícono de instalar a la derecha de la barra de direcciones o abre el menú (⋮) del navegador.",
+    "chromiumStep2": "Selecciona «Instalar DolyNation» o «Guardar y compartir → Instalar página como aplicación».",
+    "chromiumStep3": "Confirma en «Instalar» para abrir DolyNation como app independiente.",
+    "otherTitle": "Desde tu navegador",
+    "otherIntro": "Tu navegador no expuso el instalador automático en este momento, pero aún puedes instalar o fijar la app:",
+    "otherStep1": "Abre el menú del navegador y elige «Instalar aplicación» o «Agregar a pantalla de inicio».",
+    "otherStep2": "Si no aparece la opción, abre este sitio en Chrome, Edge o Safari (en iOS).",
+    "alreadyInstalledNote": "Si ya la habías instalado antes, búscala en tu lista de aplicaciones o pantalla de inicio."
+  },
   "offline": {
     "eyebrow": "Sin conexión",
     "title": "No hay conexión",

@@ -5,7 +5,9 @@ import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 
 import { SessionHistoryGuard } from "@/components/auth";
 import { AppShell } from "@/components/layout";
+import { PwaInstallDialog } from "@/components/pwa/pwa-install-dialog";
 import { OfflineSync } from "@/components/pwa/use-offline-sync";
+import { PwaInstallProvider } from "@/components/pwa/use-pwa-install";
 import { ToastViewport } from "@/components/ui";
 import { dolyFlowbiteTheme } from "@/components/ui/flowbite-theme";
 import { TourRoot } from "@/components/tour";
@@ -94,18 +96,21 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <ToastProvider>
                 <AuthProvider initialAuth={initialAuth}>
                   <OfflineSync />
-                  <NavigationGuardProvider>
-                    <SessionHistoryGuard />
-                    {/* El motor de los recorridos guiados. Va dentro del
-                        `AuthProvider` (necesita saber si la cuenta ya está
-                        lista) y del `LocaleProvider` (los textos del tour
-                        salen del diccionario). */}
-                    <TourRoot>
-                      <AppShell designSystemEnabled={designSystemEnabled}>
-                        {children}
-                      </AppShell>
-                    </TourRoot>
-                  </NavigationGuardProvider>
+                  <PwaInstallProvider>
+                    <NavigationGuardProvider>
+                      <SessionHistoryGuard />
+                      {/* El motor de los recorridos guiados. Va dentro del
+                          `AuthProvider` (necesita saber si la cuenta ya está
+                          lista) y del `LocaleProvider` (los textos del tour
+                          salen del diccionario). */}
+                      <TourRoot>
+                        <AppShell designSystemEnabled={designSystemEnabled}>
+                          {children}
+                        </AppShell>
+                      </TourRoot>
+                    </NavigationGuardProvider>
+                    <PwaInstallDialog />
+                  </PwaInstallProvider>
                 </AuthProvider>
                 <ToastViewport />
               </ToastProvider>

@@ -18,6 +18,7 @@ import {
   CircleHelp,
   Clock,
   Copy,
+  Download,
   ExternalLink,
   Eye,
   EyeOff,
@@ -124,6 +125,7 @@ const ICON_REGISTRY = {
   ban: Ban,
   "message-circle": MessageCircle,
   "external-link": ExternalLink,
+  download: Download,
   "panel-left-close": PanelLeftClose,
   "panel-left-open": PanelLeftOpen,
 } satisfies Record<string, LucideIcon>;
