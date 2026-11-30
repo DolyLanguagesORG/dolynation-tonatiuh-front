@@ -199,6 +199,7 @@ function ReadingActionControls({
         aria-label={`${cardDict.readingCard.deleteReadingLabel}: ${reading.title}`}
         title={cardDict.readingCard.deleteReadingLabel}
         onClick={() => onRequestConfirmDelete(reading.id)}
+        data-tour="readings-delete"
       />
     </div>
   );
@@ -237,28 +238,34 @@ export function ReadingsHistoryTable({
   };
   if (readings.length === 0) {
     return (
-      <EmptyState
-        icon="book-open"
-        title={t.readings.emptyTitle}
-        description={t.readings.emptyDescription}
-        actions={
-          <>
-            <ActionLink
-              href="/generate"
-              variant="primary"
-              size="md"
-              leftIcon={<Icon name="sparkles" size="sm" />}
-            >
-              {t.readings.emptyAction}
-            </ActionLink>
-            {hasActiveFilters && (
-              <Button variant="secondary" size="md" onClick={onResetFilters}>
-                {t.readings.resetFiltersButton}
-              </Button>
-            )}
-          </>
-        }
-      />
+      <div data-tour="readings-list">
+        <EmptyState
+          icon="book-open"
+          title={t.readings.emptyTitle}
+          description={t.readings.emptyDescription}
+          actions={
+            <>
+              <ActionLink
+                href="/generate"
+                variant="primary"
+                size="md"
+                leftIcon={<Icon name="sparkles" size="sm" />}
+              >
+                {t.readings.emptyAction}
+              </ActionLink>
+              {hasActiveFilters && (
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={onResetFilters}
+                >
+                  {t.readings.resetFiltersButton}
+                </Button>
+              )}
+            </>
+          }
+        />
+      </div>
     );
   }
 
@@ -268,7 +275,7 @@ export function ReadingsHistoryTable({
   });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" data-tour="readings-list">
       <Card padding="none" className="hidden overflow-hidden md:block">
         <div className="overflow-x-auto">
           <DataTable>

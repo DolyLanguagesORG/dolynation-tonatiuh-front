@@ -1,7 +1,7 @@
 "use client";
 
 import { GlossaryEntryCard } from "@/app/glossary/_components/glossary-entry-card";
-import { useTourHost } from "@/components/tour/tour-engine";
+import { useTourHost, useTourRunContext } from "@/components/tour/tour-engine";
 import { GlossaryFiltersBar } from "@/app/glossary/_components/glossary-filters-bar";
 import { useGlossary } from "@/app/glossary/_hooks/use-glossary";
 import { RequireAuth } from "@/components/auth";
@@ -41,7 +41,10 @@ export function GlossaryView() {
     phraseEntries.length > 0;
 
   // El recorrido del glosario espera a que las entradas esten cargadas: hasta
-  // entonces la lista (y su ancla) no existe.
+  // entonces la lista (y su ancla) no existe. Y publica cuantas hay: si no
+  // tiene ninguna, el texto del recorrido cambia (no tiene sentido explicar
+  // una entrada que no existe).
+  useTourRunContext({ glossaryCount: glossary.counts.totalEntries });
   useTourHost("glossary", !glossary.isLoading);
 
   return (

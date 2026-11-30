@@ -12,6 +12,7 @@ import {
   PageHeader,
   SkeletonCard,
 } from "@/components/ui";
+import { useTourRunContext } from "@/components/tour/tour-engine";
 import { useLocale } from "@/i18n";
 
 /**
@@ -20,6 +21,10 @@ import { useLocale } from "@/i18n";
 export function ReadingsHistoryView() {
   const { locale, t } = useLocale();
   const history = useReadingsHistory();
+
+  // El recorrido de "Mis lecturas" explica la lista: si no hay ninguna, el
+  // texto cambia (no tiene sentido explicar una tabla vacia).
+  useTourRunContext({ readingsCount: history.counts.all });
 
   return (
     <RequireAuth>
@@ -34,6 +39,7 @@ export function ReadingsHistoryView() {
               variant="primary"
               size="md"
               leftIcon={<Icon name="sparkles" size="sm" />}
+              data-tour="readings-new"
             >
               {t.nav.newReadingCta}
             </ActionLink>
@@ -67,6 +73,7 @@ export function ReadingsHistoryView() {
         )}
 
         <ReadingsFiltersBar
+          data-tour="readings-filters"
           t={t}
           locale={locale}
           counts={history.counts}
