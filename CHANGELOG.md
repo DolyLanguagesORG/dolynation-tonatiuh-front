@@ -11,6 +11,13 @@ un PR de release contra `develop` que sube la versión y escribe esta sección; 
 mergearlo se crean el tag anotado y la GitHub Release. Ver
 [`conventions/versioning.md`](https://github.com/DolyLanguagesORG/dolynation-ehecatl-docs/blob/develop/conventions/versioning.md).
 
+## [2.2.0](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/compare/v2.1.0...v2.2.0) (2026-11-30)
+
+
+### Features
+
+* **security:** add BFF CSRF Origin/Referer validation and XSS/CSRF tests ([#242](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/issues/242)) ([ad652eb](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/commit/ad652eb8e6d987039df05cac44b02bdeca8ea549))
+
 ## [2.1.0](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/compare/v2.0.0...v2.1.0) (2026-11-30)
 
 
