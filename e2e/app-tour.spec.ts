@@ -22,10 +22,16 @@ const MOCK_READING: MockReading = {
   deletedAt: null,
 };
 
+interface ReadyAccountOptions {
+  /** Si el navegador se comporta como alguien que ya vio los recorridos. */
+  initialTourSeen?: boolean;
+}
+
 async function attachReadyAccount(
   page: Parameters<typeof attachMockBackend>[0],
   context: Parameters<typeof attachMockBackend>[1],
   baseURL: string,
+  options: ReadyAccountOptions = {},
 ) {
   return attachMockBackend(page, context, baseURL, {
     initialAuthenticated: true,
@@ -33,23 +39,23 @@ async function attachReadyAccount(
     initialSelectedLanguages: ["en"],
     initialSelectedCategories: ["technology", "history", "education"],
     initialReadings: [MOCK_READING],
-    // El recorrido de bienvenida no se ha hecho: es lo que se prueba.
-    initialTourSeen: false,
+    initialTourSeen: options.initialTourSeen ?? true,
   });
 }
 
 /**
- * Cierra el modal de bienvenida.
+ * Cierra el modal de bienvenida, si esta.
  *
- * Solo sale en el inicio (es el momento de entrar en la app), asi que en
- * las demas pantallas no se espera a nada.
+ * Solo sale en el inicio (es el momento de entrar en la app) y solo la
+ * primera vez: si el recorrido de bienvenida ya se hizo, no aparece.
  */
 async function skipWelcome(page: Page) {
   if (new URL(page.url()).pathname !== "/") return;
   const welcome = page.getByRole("dialog", {
     name: "Te enseñamos cómo funciona la app",
   });
-  await welcome.waitFor({ state: "visible", timeout: 15_000 });
+  await welcome.waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
+  if (!(await welcome.isVisible().catch(() => false))) return;
   await page.getByRole("button", { name: "Ahora no" }).click();
   await expect(welcome).toHaveCount(0);
 }
@@ -60,7 +66,9 @@ test.describe("Recorridos guiados de la app (el tour)", () => {
     context,
     baseURL,
   }) => {
-    await attachReadyAccount(page, context, baseURL!);
+    await attachReadyAccount(page, context, baseURL!, {
+      initialTourSeen: false,
+    });
 
     await page.goto("/");
 
@@ -92,6 +100,54 @@ test.describe("Recorridos guiados de la app (el tour)", () => {
     await expect(
       page.getByRole("dialog", { name: "Te enseñamos cómo funciona la app" }),
     ).toHaveCount(0);
+  });
+
+  test("cada pantalla ensena su recorrido la primera vez que llegas", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await attachReadyAccount(page, context, baseURL!, {
+      initialTourSeen: false,
+    });
+
+    // La lista de lecturas: la primera vez, se ensena sola.
+    await page.goto("/readings");
+    const popover = page.getByTestId("tour-popover");
+    await expect(popover).toBeVisible();
+    await expect(popover).toContainText("Tus lecturas");
+
+    // Se salta.
+    await page.getByRole("button", { name: "Saltar" }).click();
+    await expect(page.getByTestId("tour-popover")).toHaveCount(0);
+
+    // Y no vuelve a salir.
+    await page.reload();
+    await expect(page.getByTestId("tour-popover")).toHaveCount(0);
+  });
+
+  test("los recorridos de seccion no se pisan entre si", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await attachReadyAccount(page, context, baseURL!, {
+      initialTourSeen: false,
+    });
+
+    // El perfil: su propio recorrido.
+    await page.goto("/profile");
+    await expect(page.getByTestId("tour-popover")).toContainText(
+      "Tu expediente",
+    );
+    await page.getByRole("button", { name: "Saltar" }).click();
+    await expect(page.getByTestId("tour-popover")).toHaveCount(0);
+
+    // Y al ir a otra pantalla, el de esa otra (no el del perfil).
+    await page.goto("/glossary");
+    await expect(page.getByTestId("tour-popover")).toContainText(
+      "Lo que llevas",
+    );
   });
 
   test("el boton flotante esta en todas las pantallas, incluso en la lectura", async ({
@@ -164,6 +220,7 @@ test.describe("Recorridos guiados de la app (el tour)", () => {
     await page.getByTestId("tour-hub-link").click();
     const hub = page.getByRole("dialog", { name: "Ayuda y tutoriales" });
     await expect(hub).toBeVisible();
+
     // Se elige POR TITULO: anadir un recorrido no debe romper la prueba.
     await hub
       .locator("li")
