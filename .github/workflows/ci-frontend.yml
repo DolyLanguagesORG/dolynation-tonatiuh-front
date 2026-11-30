@@ -104,8 +104,29 @@ jobs:
 
       # Las unitarias (jest) corren aqui: antes no se ejecutaban en ningun job
       # y una suite en rojo podia mergearse sin que nadie lo notara.
+      #
+      # Con `--coverage` ademas se mide la cobertura y se publica como
+      # artefacto: sin esto, el dato solo existia en la maquina de quien
+      # corria las pruebas y nadie podia ver si la base crecia o se encogia
+      # entre PRs. El backend ya lo hace igual (`backend-coverage`).
+      #
+      # `text-summary` imprime el resumen al final del log (statements,
+      # branches, functions y lines) y `text` deja la tabla por fichero.
+      # `lcov` se queda en disco para el artefacto.
+      #
+      # El job NO tiene umbral: el frontend esta hoy en 67 % de sentencias y
+      # un umbral del 70 % (el del backend) lo dejaria en rojo. Medir y
+      # publicar es el paso previo a poder exigirlo.
       - name: Unit tests
-        run: npm test
+        run: npm test -- --coverage --coverageReporters=text-summary --coverageReporters=text --coverageReporters=lcov
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: coverage
+          retention-days: 14
 
   e2e:
     name: e2e
