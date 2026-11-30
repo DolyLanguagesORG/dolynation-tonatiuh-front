@@ -11,6 +11,13 @@ un PR de release contra `develop` que sube la versión y escribe esta sección; 
 mergearlo se crean el tag anotado y la GitHub Release. Ver
 [`conventions/versioning.md`](https://github.com/DolyLanguagesORG/dolynation-ehecatl-docs/blob/develop/conventions/versioning.md).
 
+## [1.3.0](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/compare/v1.2.0...v1.3.0) (2026-11-30)
+
+
+### Features
+
+* **tour:** el motor de los recorridos guiados ([#219](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/issues/219)) ([ba593aa](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/commit/ba593aaae29dd7d320986d93e8cb4345294b9e1a))
+
 ## [1.2.0](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/compare/v1.1.1...v1.2.0) (2026-11-29)
 
 
