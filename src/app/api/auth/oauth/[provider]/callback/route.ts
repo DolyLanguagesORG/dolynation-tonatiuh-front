@@ -2,6 +2,7 @@ import { type NextRequest } from "next/server";
 
 import {
   ACCESS_COOKIE_NAME,
+  appendMfaChallengeCookie,
   appendSessionCookies,
   REFRESH_COOKIE_NAME,
 } from "@/lib/server/auth-cookies";
@@ -167,6 +168,48 @@ export async function GET(
     return redirectToError(publicOrigin, originPage, upstreamCode);
   }
 
+  const rawData =
+    typeof parsed === "object" &&
+    parsed !== null &&
+    "data" in parsed &&
+    typeof (parsed as { data?: unknown }).data === "object" &&
+    (parsed as { data?: unknown }).data !== null
+      ? (parsed as {
+          data: {
+            mfaRequired?: unknown;
+            mfaChallengeToken?: unknown;
+            user?: {
+              email?: unknown;
+              subscriptionTier?: string | null;
+            } | null;
+          };
+        }).data
+      : null;
+
+  const user =
+    rawData && typeof rawData.user === "object" && rawData.user !== null
+      ? rawData.user
+      : null;
+
+  if (
+    rawData?.mfaRequired === true &&
+    typeof rawData.mfaChallengeToken === "string" &&
+    rawData.mfaChallengeToken.trim().length > 0
+  ) {
+    const mfaLoginUrl = new URL("/login", publicOrigin);
+    mfaLoginUrl.searchParams.set("mfa", "1");
+    if (tx.redirectTarget && tx.redirectTarget !== "/") {
+      mfaLoginUrl.searchParams.set("redirect", tx.redirectTarget);
+    }
+    if (typeof user?.email === "string" && user.email.trim().length > 0) {
+      mfaLoginUrl.searchParams.set("mfaEmail", user.email.trim());
+    }
+
+    const responseHeaders = new Headers();
+    appendMfaChallengeCookie(responseHeaders, rawData.mfaChallengeToken);
+    return redirectWithClearedTx(mfaLoginUrl, responseHeaders);
+  }
+
   const tokens = extractSessionTokensFromEnvelope(parsed);
   if (!tokens) {
     return redirectToError(
@@ -175,19 +218,6 @@ export async function GET(
       "AUTH_OAUTH_PROVIDER_ERROR",
     );
   }
-
-  const user =
-    typeof parsed === "object" &&
-    parsed !== null &&
-    "data" in parsed &&
-    typeof (parsed as { data?: { user?: unknown } }).data?.user === "object" &&
-    (parsed as { data?: { user?: unknown } }).data?.user !== null
-      ? ((
-          parsed as {
-            data: { user: { subscriptionTier?: string | null } };
-          }
-        ).data.user)
-      : null;
 
   const destinationUrl = buildPostOAuthDestinationUrl({
     publicOrigin,

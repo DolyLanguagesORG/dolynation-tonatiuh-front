@@ -131,6 +131,7 @@ export interface AuthUser {
   currentStreak: number;
   lastStreakDate: string | null;
   emailVerifiedAt: string | null;
+  mfaEnabled?: boolean;
   locale?: string;
   createdAt: string;
 }
@@ -144,6 +145,69 @@ export interface AuthSessionPayload {
   authenticated?: boolean;
   expiresIn?: number;
   emailVerificationRequired?: boolean;
+  mfaRequired?: boolean;
+  mfaChallengeToken?: string;
+}
+
+export interface AuthSessionItem {
+  id: number;
+  deviceLabel: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: string | null;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  isCurrent: boolean;
+}
+
+export interface AuthSessionsResponse {
+  sessions: AuthSessionItem[];
+}
+
+export interface AuthSessionRevokedResponse {
+  revoked: boolean;
+  sessionId: number;
+  isCurrentSession: boolean;
+}
+
+export interface MfaStatusResponse {
+  enabled: boolean;
+  enabledAt: string | null;
+  backupCodesRemaining: number;
+}
+
+export interface MfaSetupResponse {
+  secret: string;
+  otpauthUrl: string;
+  issuer: string;
+  accountName: string;
+}
+
+export interface MfaConfirmInput {
+  code: string;
+}
+
+export interface MfaConfirmResponse {
+  enabled: boolean;
+  backupCodes: string[];
+}
+
+export interface MfaVerifyChallengeInput {
+  challengeToken?: string;
+  code: string;
+}
+
+export interface MfaBackupCodesResponse {
+  backupCodes: string[];
+}
+
+export interface MfaDisableInput {
+  code: string;
+  password?: string;
+}
+
+export interface MfaDisabledResponse {
+  enabled: boolean;
 }
 
 export interface RefreshSessionResponse {

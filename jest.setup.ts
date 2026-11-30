@@ -1,3 +1,5 @@
+import { TextDecoder, TextEncoder } from "node:util";
+
 import "@testing-library/jest-dom";
 import "@testing-library/jest-dom/jest-globals";
 
@@ -60,5 +62,19 @@ if (typeof globalThis.SpeechSynthesisUtterance === "undefined") {
   Object.defineProperty(globalThis, "SpeechSynthesisUtterance", {
     writable: true,
     value: MockSpeechSynthesisUtterance,
+  });
+}
+
+if (typeof globalThis.TextEncoder === "undefined") {
+  Object.defineProperty(globalThis, "TextEncoder", {
+    writable: true,
+    value: TextEncoder,
+  });
+}
+
+if (typeof globalThis.TextDecoder === "undefined") {
+  Object.defineProperty(globalThis, "TextDecoder", {
+    writable: true,
+    value: TextDecoder,
   });
 }

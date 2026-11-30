@@ -10,6 +10,8 @@ import { useNavigationGuard } from "@/hooks";
 import { formatMessage, useLocale } from "@/i18n";
 import {
   ApiClientError,
+  type AuthSessionItem,
+  authService,
   type BillingInvoice,
   type BillingPaymentMethodSummary,
   type BillingStatusResponse,
@@ -23,6 +25,9 @@ import {
   type HistorySummary,
   type LanguagesSettings,
   MAX_CATEGORY_LENGTH,
+  type MfaDisableInput,
+  type MfaSetupResponse,
+  type MfaStatusResponse,
   MIN_CATEGORY_LENGTH,
   MIN_USER_CATEGORIES,
   type PaidSubscriptionTier,
@@ -61,6 +66,7 @@ export function useProfileData() {
     cancelAccessRequest,
     selectPlan,
     selectLanguages,
+    logout,
     logoutAll,
     syncUserProfile,
   } = useAuth();
@@ -122,6 +128,18 @@ export function useProfileData() {
   const [isCancellingRequest, setIsCancellingRequest] = useState(false);
   const [isLoggingOutAll, setIsLoggingOutAll] = useState(false);
 
+  const [mfaStatus, setMfaStatus] = useState<MfaStatusResponse | null>(null);
+  const [mfaSetup, setMfaSetup] = useState<MfaSetupResponse | null>(null);
+  const [revealedBackupCodes, setRevealedBackupCodes] = useState<
+    string[] | null
+  >(null);
+  const [activeSessions, setActiveSessions] = useState<AuthSessionItem[]>([]);
+  const [isManagingMfa, setIsManagingMfa] = useState(false);
+  const [revokingSessionId, setRevokingSessionId] = useState<number | null>(
+    null,
+  );
+  const [isRefreshingSessions, setIsRefreshingSessions] = useState(false);
+
   const fetchKey = isAuthenticated ? `${user?.id ?? "me"}-${locale}` : null;
   const isLoading = Boolean(fetchKey && loadedKey !== fetchKey);
   const refreshAccessRequestsRef = useRef(refreshAccessRequests);
@@ -150,7 +168,8 @@ export function useProfileData() {
       isSavingPreferences ||
       isUnlockingLanguage ||
       isSavingPlan ||
-      isManagingBilling,
+      isManagingBilling ||
+      isManagingMfa,
     message:
       isSavingPlan || isManagingBilling || isUnlockingLanguage
         ? t.navigationGuard.paymentInProgressMessage
@@ -200,6 +219,12 @@ export function useProfileData() {
       refreshAccessRequestsRef.current
         ? refreshAccessRequestsRef.current()
         : Promise.resolve(),
+      typeof authService.getMfaStatus === "function"
+        ? authService.getMfaStatus()
+        : Promise.resolve(null),
+      typeof authService.listSessions === "function"
+        ? authService.listSessions()
+        : Promise.resolve(null),
     ])
       .then(
         ([
@@ -209,6 +234,9 @@ export function useProfileData() {
           langsRes,
           catsRes,
           subscriptionRes,
+          ,
+          mfaStatusRes,
+          sessionsRes,
         ]) => {
           if (cancelled) return;
 
@@ -242,6 +270,18 @@ export function useProfileData() {
             subscriptionRes.value.data
           ) {
             setCurrentSubscription(subscriptionRes.value.data);
+          }
+          if (
+            mfaStatusRes.status === "fulfilled" &&
+            mfaStatusRes.value?.data
+          ) {
+            setMfaStatus(mfaStatusRes.value.data);
+          }
+          if (
+            sessionsRes.status === "fulfilled" &&
+            Array.isArray(sessionsRes.value?.data?.sessions)
+          ) {
+            setActiveSessions(sessionsRes.value.data.sessions);
           }
         },
       )
@@ -1036,6 +1076,160 @@ export function useProfileData() {
     }
   };
 
+  const handleStartMfaSetup = async (): Promise<boolean> => {
+    if (isManagingMfa) return false;
+    setIsManagingMfa(true);
+    try {
+      const res = await authService.setupMfa();
+      setMfaSetup(res.data);
+      setRevealedBackupCodes(null);
+      return true;
+    } catch (err) {
+      reportError(err, t.profile.hooks.saveErrorTitle);
+      return false;
+    } finally {
+      setIsManagingMfa(false);
+      allowNextNavigation();
+    }
+  };
+
+  const handleCancelMfaSetup = (): void => {
+    setMfaSetup(null);
+  };
+
+  const handleConfirmMfaSetup = async (code: string): Promise<boolean> => {
+    if (isManagingMfa) return false;
+    setIsManagingMfa(true);
+    try {
+      const res = await authService.confirmMfa({ code: code.trim() });
+      const backupCodes = Array.isArray(res.data.backupCodes)
+        ? res.data.backupCodes
+        : [];
+      setRevealedBackupCodes(backupCodes);
+      setMfaStatus({
+        enabled: true,
+        enabledAt: new Date().toISOString(),
+        backupCodesRemaining: backupCodes.length,
+      });
+      setMfaSetup(null);
+      syncUserProfile?.({ mfaEnabled: true });
+      reportSuccess(t.profile.security.mfa.enabledToast);
+      return true;
+    } catch (err) {
+      reportError(err, t.profile.hooks.saveErrorTitle);
+      return false;
+    } finally {
+      setIsManagingMfa(false);
+      allowNextNavigation();
+    }
+  };
+
+  const handleRegenerateBackupCodes = async (code: string): Promise<boolean> => {
+    if (isManagingMfa) return false;
+    setIsManagingMfa(true);
+    try {
+      const res = await authService.regenerateMfaBackupCodes({
+        code: code.trim(),
+      });
+      const backupCodes = Array.isArray(res.data.backupCodes)
+        ? res.data.backupCodes
+        : [];
+      setRevealedBackupCodes(backupCodes);
+      setMfaStatus((prev) => ({
+        enabled: prev?.enabled ?? true,
+        enabledAt: prev?.enabledAt ?? null,
+        backupCodesRemaining: backupCodes.length,
+      }));
+      reportSuccess(t.profile.security.mfa.regeneratedToast);
+      return true;
+    } catch (err) {
+      reportError(err, t.profile.hooks.saveErrorTitle);
+      return false;
+    } finally {
+      setIsManagingMfa(false);
+      allowNextNavigation();
+    }
+  };
+
+  const handleDisableMfa = async (
+    input: MfaDisableInput,
+  ): Promise<boolean> => {
+    if (isManagingMfa) return false;
+    setIsManagingMfa(true);
+    try {
+      await authService.disableMfa({
+        code: input.code.trim(),
+        ...(input.password?.trim() ? { password: input.password } : {}),
+      });
+      setMfaStatus({
+        enabled: false,
+        enabledAt: null,
+        backupCodesRemaining: 0,
+      });
+      setMfaSetup(null);
+      setRevealedBackupCodes(null);
+      syncUserProfile?.({ mfaEnabled: false });
+      reportSuccess(t.profile.security.mfa.disabledToast);
+      return true;
+    } catch (err) {
+      reportError(err, t.profile.hooks.saveErrorTitle);
+      return false;
+    } finally {
+      setIsManagingMfa(false);
+      allowNextNavigation();
+    }
+  };
+
+  const handleDismissBackupCodes = (): void => {
+    setRevealedBackupCodes(null);
+  };
+
+  const handleRefreshSessions = async (): Promise<void> => {
+    if (isRefreshingSessions) return;
+    setIsRefreshingSessions(true);
+    try {
+      const res = await authService.listSessions();
+      if (Array.isArray(res.data?.sessions)) {
+        setActiveSessions(res.data.sessions);
+      }
+    } catch (err) {
+      reportError(err, t.profile.hooks.saveErrorTitle);
+    } finally {
+      setIsRefreshingSessions(false);
+    }
+  };
+
+  const handleRevokeSession = async (sessionId: number): Promise<boolean> => {
+    if (revokingSessionId !== null) return false;
+    setRevokingSessionId(sessionId);
+    try {
+      const res = await authService.revokeSession(sessionId);
+      setActiveSessions((prev) =>
+        prev.filter((session) => session.id !== sessionId),
+      );
+      if (res.data?.isCurrentSession) {
+        if (typeof logout === "function") {
+          await logout();
+        }
+        allowNextNavigation();
+        router.replace("/login");
+        return true;
+      }
+      reportSuccess(t.profile.security.sessions.revokeSuccessToast);
+      return true;
+    } catch (err) {
+      reportError(err, t.profile.hooks.saveErrorTitle);
+      return false;
+    } finally {
+      setRevokingSessionId(null);
+      allowNextNavigation();
+    }
+  };
+
+  const notifySecurityInfo = (message: string): void => {
+    reportSuccess(message);
+  };
+
   const resolvedUser =
     profile && user ? { ...user, ...profile } : (profile ?? user);
   const resolvedStreakCount = streakCount ?? resolvedUser?.currentStreak ?? 0;
@@ -1139,6 +1333,13 @@ export function useProfileData() {
     isManagingBilling,
     isCancellingRequest,
     isLoggingOutAll,
+    mfaStatus,
+    mfaSetup,
+    revealedBackupCodes,
+    activeSessions,
+    isManagingMfa,
+    revokingSessionId,
+    isRefreshingSessions,
     setCheckoutSession,
     setSetupIntentSession,
     handleUpdateFullName,
@@ -1159,5 +1360,14 @@ export function useProfileData() {
     handleCancelAccessRequest,
     handleRefreshAccessRequests,
     handleLogoutAll,
+    handleStartMfaSetup,
+    handleCancelMfaSetup,
+    handleConfirmMfaSetup,
+    handleRegenerateBackupCodes,
+    handleDisableMfa,
+    handleDismissBackupCodes,
+    handleRefreshSessions,
+    handleRevokeSession,
+    notifySecurityInfo,
   };
 }

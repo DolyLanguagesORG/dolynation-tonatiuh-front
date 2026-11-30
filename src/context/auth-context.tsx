@@ -27,6 +27,7 @@ import {
   type InitialAuthState,
   type LanguagesSettings,
   type LoginInput,
+  type MfaVerifyChallengeInput,
   MIN_USER_CATEGORIES,
   type MyAccessRequestsResponse,
   registerAuthLifecycleHandlers,
@@ -81,6 +82,16 @@ export interface AuthSecurityOptions {
   captchaToken?: string | null;
 }
 
+export type LoginResultUser = AuthUser & {
+  mfaRequired?: boolean;
+  mfaChallengeToken?: string;
+};
+
+export interface PendingMfaChallenge {
+  challengeToken: string | null;
+  email: string | null;
+}
+
 export interface AuthContextValue {
   user: AuthUser | null;
   subscription: UserSubscriptionResponse | null;
@@ -93,11 +104,14 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   pendingVerificationEmail: string | null;
+  pendingMfaChallenge: PendingMfaChallenge | null;
   onboarding: OnboardingState;
   login: (
     input: LoginInput,
     options?: AuthSecurityOptions,
-  ) => Promise<AuthUser>;
+  ) => Promise<LoginResultUser>;
+  verifyMfaLogin: (input: MfaVerifyChallengeInput) => Promise<AuthUser>;
+  clearPendingMfaChallenge: () => void;
   register: (
     input: RegisterWithPreferencesInput,
     options?: AuthSecurityOptions,
@@ -420,6 +434,8 @@ export function AuthProvider({
   const [pendingVerificationEmail, setPendingVerificationEmailState] = useState<
     string | null
   >(null);
+  const [pendingMfaChallenge, setPendingMfaChallenge] =
+    useState<PendingMfaChallenge | null>(null);
   const [onboarding, setOnboarding] = useState<OnboardingState>(() =>
     buildInitialOnboardingState(initialAuth),
   );
@@ -483,6 +499,7 @@ export function AuthProvider({
       if (!options?.preservePendingEmail) {
         setPendingVerificationEmailState(null);
       }
+      setPendingMfaChallenge(null);
       setOnboarding(EMPTY_ONBOARDING);
       setStatus("unauthenticated");
     },
@@ -1184,11 +1201,15 @@ export function AuthProvider({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const clearPendingMfaChallenge = useCallback((): void => {
+    setPendingMfaChallenge(null);
+  }, []);
+
   const login = useCallback(
     async (
       input: LoginInput,
       options?: AuthSecurityOptions,
-    ): Promise<AuthUser> => {
+    ): Promise<LoginResultUser> => {
       const normalizedEmail = input.email.trim();
       const payload = {
         email: normalizedEmail,
@@ -1201,10 +1222,28 @@ export function AuthProvider({
             })
           : await authService.login(payload);
 
+        if (response.data.mfaRequired === true) {
+          const challengeToken =
+            typeof response.data.mfaChallengeToken === "string" &&
+            response.data.mfaChallengeToken.trim().length > 0
+              ? response.data.mfaChallengeToken.trim()
+              : null;
+          setPendingMfaChallenge({
+            challengeToken,
+            email: response.data.user?.email ?? normalizedEmail,
+          });
+          return {
+            ...response.data.user,
+            mfaRequired: true,
+            ...(challengeToken ? { mfaChallengeToken: challengeToken } : {}),
+          };
+        }
+
+        setPendingMfaChallenge(null);
         const loggedUser = response.data.user;
         await applyAuthenticatedUser(loggedUser);
         broadcastSessionEvent("login");
-        return loggedUser;
+        return { ...loggedUser, mfaRequired: false };
       } catch (error) {
         if (
           error instanceof ApiClientError &&
@@ -1216,6 +1255,27 @@ export function AuthProvider({
       }
     },
     [applyAuthenticatedUser, updatePendingVerificationEmail],
+  );
+
+  const verifyMfaLogin = useCallback(
+    async (input: MfaVerifyChallengeInput): Promise<AuthUser> => {
+      const effectiveChallengeToken =
+        input.challengeToken?.trim() ||
+        pendingMfaChallenge?.challengeToken ||
+        undefined;
+      const response = await authService.verifyMfaChallenge({
+        ...(effectiveChallengeToken
+          ? { challengeToken: effectiveChallengeToken }
+          : {}),
+        code: input.code.trim(),
+      });
+      setPendingMfaChallenge(null);
+      const loggedUser = response.data.user;
+      await applyAuthenticatedUser(loggedUser);
+      broadcastSessionEvent("login");
+      return loggedUser;
+    },
+    [applyAuthenticatedUser, pendingMfaChallenge?.challengeToken],
   );
 
   const register = useCallback(
@@ -1494,8 +1554,11 @@ export function AuthProvider({
       isAuthenticated,
       isLoading: status === "loading",
       pendingVerificationEmail,
+      pendingMfaChallenge,
       onboarding,
       login,
+      verifyMfaLogin,
+      clearPendingMfaChallenge,
       register,
       verifyEmailWithToken,
       resendVerificationEmail,
@@ -1524,8 +1587,11 @@ export function AuthProvider({
       accessPhase,
       isAuthenticated,
       pendingVerificationEmail,
+      pendingMfaChallenge,
       onboarding,
       login,
+      verifyMfaLogin,
+      clearPendingMfaChallenge,
       register,
       verifyEmailWithToken,
       resendVerificationEmail,

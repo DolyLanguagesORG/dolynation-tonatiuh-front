@@ -1337,4 +1337,71 @@ describe("AuthProvider onboarding & session phase transitions", () => {
     expect(window.sessionStorage.getItem("doly_user_snapshot")).toBeNull();
     expect(window.localStorage.getItem("doly_user_snapshot")).toBeNull();
   });
+
+  it("holds session in pendingMfaChallenge on mfaRequired login until verifyMfaLogin completes", async () => {
+    const mfaUser = makeUser({
+      id: 77,
+      email: "mfa@example.com",
+      emailVerifiedAt: "2026-11-13T00:00:00.000Z",
+      subscriptionTier: "dolly_pro",
+      mfaEnabled: true,
+    });
+    state = {
+      user: mfaUser,
+      selectedLanguages: ["en"],
+      selectedCategories: ["technology", "history", "education"],
+    };
+    bindStatefulMocks(false);
+
+    jest.spyOn(authService, "login").mockResolvedValue({
+      message: "MFA required",
+      data: {
+        user: mfaUser,
+        authenticated: false,
+        mfaRequired: true,
+        mfaChallengeToken: "temp-mfa-challenge",
+      },
+    });
+    jest.spyOn(authService, "verifyMfaChallenge").mockResolvedValue({
+      message: "MFA verified",
+      data: {
+        user: mfaUser,
+        authenticated: true,
+        mfaRequired: false,
+        expiresIn: 300,
+      },
+    });
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe("unauthenticated");
+    });
+
+    await act(async () => {
+      const res = await result.current.login({
+        email: "mfa@example.com",
+        password: "Password123!",
+      });
+      expect(res.mfaRequired).toBe(true);
+    });
+
+    expect(result.current.isAuthenticated).toBe(false);
+    expect(result.current.pendingMfaChallenge).toEqual({
+      challengeToken: "temp-mfa-challenge",
+      email: "mfa@example.com",
+    });
+
+    await act(async () => {
+      await result.current.verifyMfaLogin({ code: "123456" });
+    });
+
+    expect(authService.verifyMfaChallenge).toHaveBeenCalledWith({
+      challengeToken: "temp-mfa-challenge",
+      code: "123456",
+    });
+    expect(result.current.pendingMfaChallenge).toBeNull();
+    expect(result.current.isAuthenticated).toBe(true);
+    expect(result.current.accessPhase).toBe("ready");
+  });
 });

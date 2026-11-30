@@ -20,3 +20,7 @@ export {
   type RouteAccessGuardProps,
 } from "@/components/auth/route-access-guard";
 export { SessionHistoryGuard } from "@/components/auth/session-history-guard";
+export {
+  TotpQrCode,
+  type TotpQrCodeProps,
+} from "@/components/auth/totp-qr-code";
