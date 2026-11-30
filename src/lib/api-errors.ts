@@ -30,6 +30,13 @@ export const ErrorCode = {
   AUTH_MFA_ALREADY_ENABLED: "AUTH_MFA_ALREADY_ENABLED",
   AUTH_MFA_NOT_ENABLED: "AUTH_MFA_NOT_ENABLED",
   AUTH_MFA_SETUP_REQUIRED: "AUTH_MFA_SETUP_REQUIRED",
+  AUTH_RECOVERY_INVALID_ANSWER: "AUTH_RECOVERY_INVALID_ANSWER",
+  AUTH_RECOVERY_OTP_INVALID: "AUTH_RECOVERY_OTP_INVALID",
+  AUTH_RECOVERY_PHONE_NOT_CONFIGURED: "AUTH_RECOVERY_PHONE_NOT_CONFIGURED",
+  AUTH_RECOVERY_CHANNEL_UNAVAILABLE: "AUTH_RECOVERY_CHANNEL_UNAVAILABLE",
+  AUTH_RECOVERY_PROVIDER_ERROR: "AUTH_RECOVERY_PROVIDER_ERROR",
+  AUTH_RECOVERY_SECURITY_QUESTION_NOT_CONFIGURED:
+    "AUTH_RECOVERY_SECURITY_QUESTION_NOT_CONFIGURED",
 
   // Recursos (4xx)
   RESOURCE_NOT_FOUND: "RESOURCE_NOT_FOUND",
@@ -176,6 +183,18 @@ const ERROR_MESSAGES_ES: Record<KnownErrorCode, string> = {
     "La autenticación en dos pasos no está activada en tu cuenta.",
   AUTH_MFA_SETUP_REQUIRED:
     "Primero debes generar una clave de configuración antes de confirmar la autenticación en dos pasos.",
+  AUTH_RECOVERY_INVALID_ANSWER:
+    "La respuesta de seguridad no coincide con nuestros registros.",
+  AUTH_RECOVERY_OTP_INVALID:
+    "El código de verificación expiró, superó el límite de intentos o no es válido.",
+  AUTH_RECOVERY_PHONE_NOT_CONFIGURED:
+    "Tu cuenta aún no tiene un número telefónico verificado para recuperación.",
+  AUTH_RECOVERY_CHANNEL_UNAVAILABLE:
+    "El canal telefónico de recuperación no está habilitado en este entorno.",
+  AUTH_RECOVERY_PROVIDER_ERROR:
+    "No se pudo enviar el código de verificación telefónica. Inténtalo nuevamente en un momento.",
+  AUTH_RECOVERY_SECURITY_QUESTION_NOT_CONFIGURED:
+    "Esta cuenta no tiene configurada una pregunta secreta de recuperación.",
   RESOURCE_NOT_FOUND:
     "No encontramos el contenido solicitado o ya no está disponible.",
   RESOURCE_FORBIDDEN: "No tienes permisos para realizar esta acción.",
@@ -325,6 +344,18 @@ const ERROR_MESSAGES_EN: Record<KnownErrorCode, string> = {
     "Two-factor authentication is not enabled on your account.",
   AUTH_MFA_SETUP_REQUIRED:
     "You must start the setup process before confirming two-factor authentication.",
+  AUTH_RECOVERY_INVALID_ANSWER:
+    "The provided security answer does not match our records.",
+  AUTH_RECOVERY_OTP_INVALID:
+    "The verification code is invalid, has expired, or exceeded its attempt limit.",
+  AUTH_RECOVERY_PHONE_NOT_CONFIGURED:
+    "Your account does not have a verified recovery phone number configured.",
+  AUTH_RECOVERY_CHANNEL_UNAVAILABLE:
+    "Phone recovery channels are not configured or available in this environment.",
+  AUTH_RECOVERY_PROVIDER_ERROR:
+    "Could not deliver the phone recovery verification code. Please try again shortly.",
+  AUTH_RECOVERY_SECURITY_QUESTION_NOT_CONFIGURED:
+    "This account does not have a recovery security question configured.",
   RESOURCE_NOT_FOUND:
     "The requested content could not be found or is no longer available.",
   RESOURCE_FORBIDDEN: "You do not have permission to perform this action.",
@@ -469,6 +500,18 @@ const ERROR_MESSAGES_FR: Record<KnownErrorCode, string> = {
     "L'authentification à deux facteurs n'est pas activée sur votre compte.",
   AUTH_MFA_SETUP_REQUIRED:
     "Vous devez d'abord lancer la configuration avant de confirmer l'authentification à deux facteurs.",
+  AUTH_RECOVERY_INVALID_ANSWER:
+    "La réponse de sécurité saisie ne correspond pas à nos enregistrements.",
+  AUTH_RECOVERY_OTP_INVALID:
+    "Le code de vérification est invalide, expiré ou a dépassé la limite de tentatives.",
+  AUTH_RECOVERY_PHONE_NOT_CONFIGURED:
+    "Aucun numéro de téléphone vérifié n'est configuré pour la récupération de ce compte.",
+  AUTH_RECOVERY_CHANNEL_UNAVAILABLE:
+    "Les canaux téléphoniques de récupération ne sont pas activés dans cet environnement.",
+  AUTH_RECOVERY_PROVIDER_ERROR:
+    "Impossible d'envoyer le code de vérification téléphonique. Veuillez réessayer dans un instant.",
+  AUTH_RECOVERY_SECURITY_QUESTION_NOT_CONFIGURED:
+    "Ce compte ne dispose pas d'une question secrète de récupération configurée.",
   RESOURCE_NOT_FOUND:
     "Le contenu demandé est introuvable ou n'est plus disponible.",
   RESOURCE_FORBIDDEN:
@@ -619,6 +662,18 @@ const ERROR_MESSAGES_IT: Record<KnownErrorCode, string> = {
     "L'autenticazione a due fattori non è attiva sul tuo account.",
   AUTH_MFA_SETUP_REQUIRED:
     "Devi prima avviare la configurazione prima di confermare l'autenticazione a due fattori.",
+  AUTH_RECOVERY_INVALID_ANSWER:
+    "La risposta di sicurezza inserita non corrisponde ai nostri archivi.",
+  AUTH_RECOVERY_OTP_INVALID:
+    "Il codice di verifica non è valido, è scaduto o ha superato il limite di tentativi.",
+  AUTH_RECOVERY_PHONE_NOT_CONFIGURED:
+    "Non risulta configurato un numero di telefono verificato per il recupero di questo account.",
+  AUTH_RECOVERY_CHANNEL_UNAVAILABLE:
+    "I canali telefonici di recupero non sono disponibili in questo ambiente.",
+  AUTH_RECOVERY_PROVIDER_ERROR:
+    "Impossibile inviare il codice di verifica telefonico. Riprova tra qualche istante.",
+  AUTH_RECOVERY_SECURITY_QUESTION_NOT_CONFIGURED:
+    "Questo account non ha una domanda segreta di recupero configurata.",
   RESOURCE_NOT_FOUND:
     "Il contenuto richiesto non è stato trovato o non è più disponibile.",
   RESOURCE_FORBIDDEN:

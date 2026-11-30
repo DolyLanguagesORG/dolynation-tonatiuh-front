@@ -23,6 +23,7 @@ con **Next.js `16.4.6`** (App Router), **React `19.3.1`** y **Tailwind CSS 4**.
   - Defensa CSRF en mutaciones (`src/lib/server/bff-csrf.ts` validando `Origin`, `Referer` y `Sec-Fetch-Site` → HTTP `403 RESOURCE_FORBIDDEN` + `Vary: Origin`)
   - OAuth PKCE (Google y Microsoft Entra ID), Cloudflare Turnstile y bloqueo OAuth para `admin`
   - **MFA TOTP (RFC 6238)** con código QR SVG puro (`TotpQrCode`), 8 códigos de respaldo, reto 2FA para login y OAuth, y gestión de **sesiones activas por dispositivo** en `/profile`
+  - **Recuperación de contraseña multi-canal**: soporte completo en `/forgot-password` y `/profile` para correo electrónico, pregunta secreta, **SMS** y **llamada telefónica** (`/auth/recovery/*`)
 - **Experiencia de estudio e idioma**:
   - Internacionalización completa en **4 idiomas** (`es`, `en`, `fr`, `it`)
   - Generador (`/generate`), visor inmersivo con diccionario contextual (`/readings/[id]`), evaluación con rúbrica (`/readings/[id]/evaluate`), resultados (`/readings/[id]/result`), glosario personal (`/glossary`) e historial (`/history`)
@@ -84,9 +85,9 @@ con **Next.js `16.4.6`** (App Router), **React `19.3.1`** y **Tailwind CSS 4**.
 | `npm run lint` | Ejecuta ESLint sobre el proyecto |
 | `npm run typecheck` | Genera tipos de rutas (`next typegen`) y corre `tsc --noEmit` |
 | `npm run verify` | Ejecuta `lint` + `typecheck` |
-| `npm test` | Suite unitaria y de componentes con Jest + React Testing Library (`64` suites, `314` tests) |
+| `npm test` | Suite unitaria y de componentes con Jest + React Testing Library (`66` suites, `318` tests) |
 | `npm run test:watch` | Jest en modo watch |
-| `npm run test:e2e` | Suite E2E en navegador Chromium con Playwright (`16` specs activos = `59` tests contra Next.js real) |
+| `npm run test:e2e` | Suite E2E en navegador Chromium con Playwright (`17` specs activos = `60` tests contra Next.js real, incl. `password-recovery.spec.ts`) |
 | `npm run test:e2e:live` | Ejecuta `e2e/live-backend.spec.ts` contra un backend real (`E2E_TARGET=backend`) |
 | `npm run generate-version` | Genera metadatos de versión (`scripts/generate-version-json.mjs`) |
 
@@ -103,7 +104,7 @@ src/
 │   ├── page.tsx, generate/, history/, glossary/, offline/
 │   ├── readings/[id]/ (visor, /evaluate, /result)
 │   ├── friends/ (lista, [friendId], invite/[token])
-│   ├── profile/ (perfil, racha, idiomas/categorías, suscripción, MFA TOTP, sesiones activas)
+│   ├── profile/ (perfil, racha, idiomas/categorías, suscripción, MFA TOTP, recuperación multi-canal, sesiones activas)
 │   ├── admin/ (usuarios, /requests, /users/[id])
 │   ├── privacy/, terms/, support/, design-system/, version/, serwist/[path]/
 │   └── layout.tsx, globals.css, error.tsx, loading.tsx, not-found.tsx
@@ -136,7 +137,7 @@ Workflows activos en `.github/workflows/`:
 
 | Workflow | Checks | Qué valida |
 | --- | --- | --- |
-| `ci-frontend.yml` | `workflow-lint`, `lint`, `typecheck`, `unit`, `e2e`, `build` | Sintaxis de workflows, ESLint, `version.test.mjs`, `tsc --noEmit`, Jest con reporte de cobertura (`frontend-coverage`), Playwright Chromium (`59` tests) + `check-no-real-keys.sh` y `next build` |
+| `ci-frontend.yml` | `workflow-lint`, `lint`, `typecheck`, `unit`, `e2e`, `build` | Sintaxis de workflows, ESLint, `version.test.mjs`, `tsc --noEmit`, Jest con reporte de cobertura (`frontend-coverage`), Playwright Chromium (`60` tests) + `check-no-real-keys.sh` y `next build` |
 | `build-images.yml` | Imagen Docker | Publica imagen en GHCR tras merge en `develop` |
 | `deploy-dev.yml` | Despliegue dev | Autodespliegue a `dev` (VPN) |
 | `pr-title.yml` | `pr-title`, `pr-target` | Título Conventional Commit del PR y ramas base/origen |

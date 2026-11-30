@@ -5,8 +5,10 @@ import {
   type AuthSessionRevokedResponse,
   type AuthSessionsResponse,
   type AuthUser,
+  type ConfirmRecoveryPhoneInput,
   type EmailSentResponse,
   type ForgotPasswordInput,
+  type GetRecoveryOptionsInput,
   type LoginInput,
   type MfaBackupCodesResponse,
   type MfaConfirmInput,
@@ -17,13 +19,23 @@ import {
   type MfaStatusResponse,
   type MfaVerifyChallengeInput,
   type OAuthProvidersResponse,
+  type RecoveryPhoneCodeSentResponse,
+  type RecoveryPublicOptionsResponse,
+  type RecoveryResetTokenResponse,
+  type RecoveryStatusResponse,
   type RefreshSessionResponse,
   type RefreshTokenInput,
   type RegisterInput,
+  type RemoveRecoveryMethodInput,
+  type RequestPhoneRecoveryInput,
   type ResendVerificationInput,
   type ResetPasswordInput,
+  type SetSecurityQuestionInput,
+  type StartRecoveryPhoneInput,
   type VerifyEmailInput,
   type VerifyEmailResponse,
+  type VerifyPhoneRecoveryInput,
+  type VerifySecurityQuestionInput,
 } from "@/lib/api-contracts";
 import { type ApiResponse } from "@/lib/api-errors";
 import { httpClient } from "@/lib/http-client";
@@ -224,6 +236,136 @@ export function createAuthService(transport: ApiTransport) {
     ): Promise<ApiResponse<{ passwordUpdated: boolean }>> {
       return transport.post<{ passwordUpdated: boolean }>(
         "/auth/reset-password",
+        input,
+        {
+          skipAuth: true,
+          ...options,
+        },
+      );
+    },
+
+    /** Obtiene el estado actual de los canales de recuperación configurados para la cuenta. */
+    getRecoveryStatus(
+      options?: AuthRequestOptions,
+    ): Promise<ApiResponse<RecoveryStatusResponse>> {
+      return transport.get<RecoveryStatusResponse>(
+        "/auth/recovery/status",
+        options,
+      );
+    },
+
+    /** Configura o reemplaza la pregunta secreta de recuperación de la cuenta. */
+    setSecurityQuestion(
+      input: SetSecurityQuestionInput,
+      options?: AuthRequestOptions,
+    ): Promise<ApiResponse<RecoveryStatusResponse>> {
+      return transport.post<RecoveryStatusResponse>(
+        "/auth/recovery/security-question",
+        input,
+        options,
+      );
+    },
+
+    /** Elimina la pregunta secreta de recuperación tras validar la contraseña actual. */
+    removeSecurityQuestion(
+      input: RemoveRecoveryMethodInput,
+      options?: AuthRequestOptions,
+    ): Promise<ApiResponse<RecoveryStatusResponse>> {
+      return transport.post<RecoveryStatusResponse>(
+        "/auth/recovery/security-question/remove",
+        input,
+        options,
+      );
+    },
+
+    /** Inicia la verificación de un número telefónico E.164 vía SMS o llamada telefónica. */
+    startRecoveryPhoneVerification(
+      input: StartRecoveryPhoneInput,
+      options?: AuthRequestOptions,
+    ): Promise<ApiResponse<RecoveryPhoneCodeSentResponse>> {
+      return transport.post<RecoveryPhoneCodeSentResponse>(
+        "/auth/recovery/phone/start",
+        input,
+        options,
+      );
+    },
+
+    /** Confirma el código OTP de 6 dígitos y marca el teléfono como verificado. */
+    confirmRecoveryPhoneVerification(
+      input: ConfirmRecoveryPhoneInput,
+      options?: AuthRequestOptions,
+    ): Promise<ApiResponse<RecoveryStatusResponse>> {
+      return transport.post<RecoveryStatusResponse>(
+        "/auth/recovery/phone/confirm",
+        input,
+        options,
+      );
+    },
+
+    /** Desvincula el teléfono de recuperación tras validar la contraseña actual. */
+    removeRecoveryPhone(
+      input: RemoveRecoveryMethodInput,
+      options?: AuthRequestOptions,
+    ): Promise<ApiResponse<RecoveryStatusResponse>> {
+      return transport.post<RecoveryStatusResponse>(
+        "/auth/recovery/phone/remove",
+        input,
+        options,
+      );
+    },
+
+    /** Consulta públicamente qué canales de recuperación tiene habilitados un correo. */
+    getRecoveryOptions(
+      input: GetRecoveryOptionsInput,
+      options?: AuthRequestOptions,
+    ): Promise<ApiResponse<RecoveryPublicOptionsResponse>> {
+      return transport.post<RecoveryPublicOptionsResponse>(
+        "/auth/recovery/options",
+        input,
+        {
+          skipAuth: true,
+          ...options,
+        },
+      );
+    },
+
+    /** Verifica la respuesta a la pregunta secreta y obtiene un token temporal de restablecimiento. */
+    verifyRecoverySecurityQuestion(
+      input: VerifySecurityQuestionInput,
+      options?: AuthRequestOptions,
+    ): Promise<ApiResponse<RecoveryResetTokenResponse>> {
+      return transport.post<RecoveryResetTokenResponse>(
+        "/auth/recovery/security-question/verify",
+        input,
+        {
+          skipAuth: true,
+          ...options,
+        },
+      );
+    },
+
+    /** Solicita el envío de un código OTP por SMS o llamada para restablecer la contraseña. */
+    requestPhoneRecoveryCode(
+      input: RequestPhoneRecoveryInput,
+      options?: AuthRequestOptions,
+    ): Promise<ApiResponse<RecoveryPhoneCodeSentResponse>> {
+      return transport.post<RecoveryPhoneCodeSentResponse>(
+        "/auth/recovery/phone/request",
+        input,
+        {
+          skipAuth: true,
+          ...options,
+        },
+      );
+    },
+
+    /** Valida el código OTP de 6 dígitos recibido por SMS o llamada y emite el token de reset. */
+    verifyPhoneRecoveryCode(
+      input: VerifyPhoneRecoveryInput,
+      options?: AuthRequestOptions,
+    ): Promise<ApiResponse<RecoveryResetTokenResponse>> {
+      return transport.post<RecoveryResetTokenResponse>(
+        "/auth/recovery/phone/verify",
         input,
         {
           skipAuth: true,

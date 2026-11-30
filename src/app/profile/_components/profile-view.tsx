@@ -4,6 +4,7 @@ import { ActiveSessionsCard } from "@/app/profile/_components/active-sessions-ca
 import { LearningPreferencesCard } from "@/app/profile/_components/learning-preferences-card";
 import { ProfileOverviewCard } from "@/app/profile/_components/profile-overview-card";
 import { SecurityMfaCard } from "@/app/profile/_components/security-mfa-card";
+import { SecurityRecoveryCard } from "@/app/profile/_components/security-recovery-card";
 import { StreakCalendarCard } from "@/app/profile/_components/streak-calendar-card";
 import { SubscriptionPlanCard } from "@/app/profile/_components/subscription-plan-card";
 import { TourHelpCard } from "@/components/tour/tour-help-card";
@@ -147,6 +148,20 @@ function ProfileContent() {
             onDisableMfa={data.handleDisableMfa}
             onDismissBackupCodes={data.handleDismissBackupCodes}
             onNotifyCopied={data.notifySecurityInfo}
+          />
+
+          <SecurityRecoveryCard
+            t={t}
+            locale={locale}
+            recoveryStatus={data.recoveryStatus}
+            pendingPhoneVerification={data.pendingPhoneVerification}
+            isManagingRecovery={data.isManagingRecovery}
+            onSaveSecurityQuestion={data.handleSaveSecurityQuestion}
+            onRemoveSecurityQuestion={data.handleRemoveSecurityQuestion}
+            onStartPhoneVerification={data.handleStartPhoneVerification}
+            onConfirmPhoneVerification={data.handleConfirmPhoneVerification}
+            onCancelPhoneVerification={data.handleCancelPhoneVerification}
+            onRemoveRecoveryPhone={data.handleRemoveRecoveryPhone}
           />
 
           <ActiveSessionsCard
