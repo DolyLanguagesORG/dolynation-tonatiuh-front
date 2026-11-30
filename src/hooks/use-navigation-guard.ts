@@ -1,8 +1,27 @@
 "use client";
 
-import { useCallback, useContext, useEffect, useId, useRef } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from "react";
 
 import { NavigationGuardContext } from "@/context/navigation-guard-context";
+
+/**
+ * `useLayoutEffect` en el cliente, `useEffect` en el servidor.
+ *
+ * El candado tiene que estar **fuera** antes de que la pantalla se
+ * repinte. Con un `useEffect` normal, hay un instante (entre el pintado y
+ * los efectos) en el que la pantalla ya muestra el resultado de la
+ * operacion pero el candado sigue puesto: si la persona navega en ese
+ * instante, el `beforeunload` le impide salir de la pagina.
+ */
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export interface UseNavigationGuardOptions {
   /** Activa el bloqueo preventivo ante recargas, cierre o navegación hacia atrás/enlaces. */
@@ -48,7 +67,7 @@ export function useNavigationGuard({
   const unregisterGuard = context?.unregisterGuard;
   const contextAllowNext = context?.allowNextNavigation;
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!registerGuard || !unregisterGuard) {
       return;
     }

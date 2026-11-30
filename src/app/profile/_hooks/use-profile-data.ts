@@ -135,6 +135,15 @@ export function useProfileData() {
     syncUserProfileRef.current = syncUserProfile;
   }, [syncUserProfile]);
 
+  /**
+   * El candado de navegacion bloquea la salida mientras una operacion esta
+   * en curso (guardar el perfil, cambiar el plan, pagar...).
+   *
+   * Cuando la operacion termina hay que llamar a `allowNextNavigation()` en
+   * su `finally`: si no, el candado sigue activo hasta que el efecto que lo
+   * registra se limpia, y ese limpiado llega tarde (despues del pintado).
+   * Con el candado puesto, el `beforeunload` impide salir de la pantalla.
+   */
   const { allowNextNavigation } = useNavigationGuard({
     active:
       isSavingProfile ||
@@ -322,6 +331,7 @@ export function useProfileData() {
       return false;
     } finally {
       setIsSavingProfile(false);
+      allowNextNavigation();
     }
   };
 
@@ -352,6 +362,7 @@ export function useProfileData() {
       return false;
     } finally {
       setIsSavingPreferences(false);
+      allowNextNavigation();
     }
   };
 
@@ -562,6 +573,7 @@ export function useProfileData() {
       return false;
     } finally {
       setIsSavingPreferences(false);
+      allowNextNavigation();
     }
   };
 
@@ -614,6 +626,7 @@ export function useProfileData() {
       reportError(err, t.profile.hooks.reorderLanguagesError);
     } finally {
       setIsSavingPreferences(false);
+      allowNextNavigation();
     }
   };
 
@@ -638,6 +651,7 @@ export function useProfileData() {
       return false;
     } finally {
       setIsSavingPreferences(false);
+      allowNextNavigation();
     }
   };
 
@@ -698,6 +712,7 @@ export function useProfileData() {
     } finally {
       captcha.reset();
       setIsUnlockingLanguage(false);
+      allowNextNavigation();
     }
   };
 
@@ -812,6 +827,7 @@ export function useProfileData() {
     } finally {
       captcha.reset();
       setIsSavingPlan(false);
+      allowNextNavigation();
     }
   };
 
@@ -838,6 +854,7 @@ export function useProfileData() {
       return false;
     } finally {
       setIsManagingBilling(false);
+      allowNextNavigation();
     }
   };
 
@@ -855,6 +872,7 @@ export function useProfileData() {
       return false;
     } finally {
       setIsManagingBilling(false);
+      allowNextNavigation();
     }
   };
 
@@ -872,6 +890,7 @@ export function useProfileData() {
       return false;
     } finally {
       setIsManagingBilling(false);
+      allowNextNavigation();
     }
   };
 
@@ -891,6 +910,7 @@ export function useProfileData() {
     } finally {
       captcha.reset();
       setIsManagingBilling(false);
+      allowNextNavigation();
     }
   };
 
@@ -926,6 +946,7 @@ export function useProfileData() {
       reportError(err, t.billing.checkout.errorTitle);
     } finally {
       setIsManagingBilling(false);
+      allowNextNavigation();
     }
   };
 
