@@ -1670,5 +1670,57 @@
     "maxLimitError": "Il tuo piano attuale consente fino a {max} categorie.",
     "alreadySelectedInfo": "La categoria \"{name}\" è già presente nelle tue preferenze.",
     "validatingButton": "Verifica..."
+  },
+  "tour": {
+    "common": {
+      "next": "Avanti",
+      "back": "Indietro",
+      "skip": "Salta",
+      "finish": "Fine",
+      "close": "Chiudi",
+      "stepCounter": "{current} / {total}",
+      "stepAnnouncement": "Passo {current} di {total}: {title}",
+      "dialogAria": "Tour guidato dell'applicazione"
+    },
+    "tours": {
+      "basics": {
+        "title": "Primi passi",
+        "summary": "Una panoramica rapida dell'app in meno di un minuto.",
+        "steps": {
+          "welcome": {
+            "title": "Ti mostriamo come funziona",
+            "body": "DolyNation scrive una storia nella lingua che stai imparando e poi ti fa delle domande per capire quanto hai capito. Questo percorso ti mostra dove si trova tutto. Puoi saltarlo quando vuoi."
+          },
+          "menu": {
+            "title": "Il tuo menu",
+            "body": "Qui si muove tutto: Home, Le mie letture (per tornare a quelle che hai già creato), Glossario (le parole che hai salvato) e Amici. Su mobile, il pulsante qui in alto apre questo menu."
+          },
+          "newReading": {
+            "title": "Crea una lettura",
+            "body": "Questo pulsante ti apre la schermata dove crei una nuova lettura: scegli le lingue, gli argomenti, la difficoltà e la lunghezza, e l'app scrive la storia. È quello che userai di più."
+          },
+          "streak": {
+            "title": "La tua serie",
+            "body": "Ogni giorno che leggi, la serie sale di un giorno. È l'unica cosa di cui l'app ti ricorda ogni giorno. Se si rompe, riparte da capo il giorno dopo: non succede niente."
+          },
+          "quickGenerate": {
+            "title": "La scorciatoia",
+            "body": "Crea una lettura senza cambiare nessuna impostazione. E intanto ti dice quanti giorni di quota ti restano con il tuo piano."
+          },
+          "recentReadings": {
+            "title": "Le tue letture",
+            "body": "Le ultime storie che hai creato. Clicca su una qualsiasi per rileggerla o vedere il risultato della valutazione."
+          },
+          "glossary": {
+            "title": "Le tue parole",
+            "body": "Il glossario salva ogni parola che evidenzi durante la lettura, con la traduzione e il contesto in cui l'hai trovata."
+          },
+          "profile": {
+            "title": "Il tuo profilo",
+            "body": "Qui ci sono le tue preferenze (lingue e categorie), la tua serie nel mese e il tuo piano di abbonamento."
+          }
+        }
+      }
+    }
   }
 }

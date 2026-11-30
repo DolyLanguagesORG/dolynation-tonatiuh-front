@@ -171,12 +171,13 @@ function SidebarContent({ onItemClick }: { onItemClick?: () => void }) {
             onClick={onItemClick}
             leftIcon={<Icon name="sparkles" size="sm" />}
             className="whitespace-nowrap px-2.5 text-[11px] tracking-wide"
+            data-tour="sidebar-new-reading"
           >
             {t.nav.newReadingCta}
           </ActionLink>
         )}
 
-        <SidebarItems>
+        <SidebarItems data-tour="sidebar-nav">
           <SidebarItemGroup>
             {navItems.map((item) => (
               <li key={item.id}>

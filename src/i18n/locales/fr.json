@@ -1670,5 +1670,57 @@
     "maxLimitError": "Votre forfait actuel autorise jusqu'à {max} catégories.",
     "alreadySelectedInfo": "La catégorie « {name} » figure déjà dans vos préférences.",
     "validatingButton": "Validation..."
+  },
+  "tour": {
+    "common": {
+      "next": "Suivant",
+      "back": "Retour",
+      "skip": "Passer",
+      "finish": "Terminer",
+      "close": "Fermer",
+      "stepCounter": "{current} / {total}",
+      "stepAnnouncement": "Étape {current} sur {total} : {title}",
+      "dialogAria": "Visite guidée de l'application"
+    },
+    "tours": {
+      "basics": {
+        "title": "Premiers pas",
+        "summary": "Un aperçu rapide de l'application en moins d'une minute.",
+        "steps": {
+          "welcome": {
+            "title": "Voici comment ça marche",
+            "body": "DolyNation écrit une histoire dans la langue que vous apprenez, puis vous pose des questions pour vérifier ce que vous avez compris. Ce parcours vous montre où tout se trouve. Vous pouvez le passer à tout moment."
+          },
+          "menu": {
+            "title": "Votre menu",
+            "body": "Tout se passe ici : Accueil, Mes lectures (pour retrouver celles que vous avez déjà créées), Glossaire (les mots que vous avez gardés) et Amis. Sur mobile, le bouton en haut ouvre ce menu."
+          },
+          "newReading": {
+            "title": "Créer une lecture",
+            "body": "Ce bouton vous ouvre l'écran où vous créez une lecture : vous choisissez les langues, les thèmes, la difficulté et la longueur, et l'application écrit l'histoire. C'est ce que vous utiliserez le plus."
+          },
+          "streak": {
+            "title": "Votre série",
+            "body": "Chaque jour où vous lisez, la série gagne un jour. C'est la seule chose dont l'application vous rappelle chaque jour. Si elle se casse, elle repart à zéro le lendemain : il ne se passe rien."
+          },
+          "quickGenerate": {
+            "title": "Le raccourci",
+            "body": "Créer une lecture sans rien changer. Et au passage, vous voyez combien de jours de quota il vous reste avec votre formule."
+          },
+          "recentReadings": {
+            "title": "Vos lectures",
+            "body": "Les dernières histoires que vous avez créées. Cliquez sur l'une pour la relire ou voir le résultat de l'évaluation."
+          },
+          "glossary": {
+            "title": "Vos mots",
+            "body": "Le glossaire enregistre chaque mot que vous relevez en lisant, avec sa traduction et le contexte où vous l'avez trouvé."
+          },
+          "profile": {
+            "title": "Votre profil",
+            "body": "Vos préférences (langues et catégories), votre série sur le mois et votre formule d'abonnement sont ici."
+          }
+        }
+      }
+    }
   }
 }

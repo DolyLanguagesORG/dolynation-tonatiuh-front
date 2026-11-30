@@ -8,6 +8,7 @@ import { AppShell } from "@/components/layout";
 import { OfflineSync } from "@/components/pwa/use-offline-sync";
 import { ToastViewport } from "@/components/ui";
 import { dolyFlowbiteTheme } from "@/components/ui/flowbite-theme";
+import { TourRoot } from "@/components/tour";
 import {
   AuthProvider,
   NavigationGuardProvider,
@@ -95,9 +96,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                   <OfflineSync />
                   <NavigationGuardProvider>
                     <SessionHistoryGuard />
-                    <AppShell designSystemEnabled={designSystemEnabled}>
-                      {children}
-                    </AppShell>
+                    {/* El motor de los recorridos guiados. Va dentro del
+                        `AuthProvider` (necesita saber si la cuenta ya está
+                        lista) y del `LocaleProvider` (los textos del tour
+                        salen del diccionario). */}
+                    <TourRoot>
+                      <AppShell designSystemEnabled={designSystemEnabled}>
+                        {children}
+                      </AppShell>
+                    </TourRoot>
                   </NavigationGuardProvider>
                 </AuthProvider>
                 <ToastViewport />

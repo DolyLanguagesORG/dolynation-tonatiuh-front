@@ -236,6 +236,7 @@ export function Header({
                 aria-label={t.meta.savedAnnotations}
                 title={t.meta.savedAnnotations}
                 className="px-2"
+                data-tour="header-glossary"
               >
                 <Icon name="bookmark" size="md" />
               </ActionLink>
@@ -246,6 +247,7 @@ export function Header({
                 aria-label={t.meta.settings}
                 title={t.meta.settings}
                 className="px-2"
+                data-tour="header-settings"
               >
                 <Icon name="settings" size="md" />
               </ActionLink>
