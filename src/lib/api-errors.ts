@@ -25,6 +25,11 @@ export const ErrorCode = {
   AUTH_OAUTH_PROVIDER_ERROR: "AUTH_OAUTH_PROVIDER_ERROR",
   AUTH_OAUTH_STATE_INVALID: "AUTH_OAUTH_STATE_INVALID",
   AUTH_OAUTH_CANCELLED: "AUTH_OAUTH_CANCELLED",
+  AUTH_MFA_INVALID_CODE: "AUTH_MFA_INVALID_CODE",
+  AUTH_MFA_CHALLENGE_INVALID: "AUTH_MFA_CHALLENGE_INVALID",
+  AUTH_MFA_ALREADY_ENABLED: "AUTH_MFA_ALREADY_ENABLED",
+  AUTH_MFA_NOT_ENABLED: "AUTH_MFA_NOT_ENABLED",
+  AUTH_MFA_SETUP_REQUIRED: "AUTH_MFA_SETUP_REQUIRED",
 
   // Recursos (4xx)
   RESOURCE_NOT_FOUND: "RESOURCE_NOT_FOUND",
@@ -161,6 +166,16 @@ const ERROR_MESSAGES_ES: Record<KnownErrorCode, string> = {
     "La sesión temporal de inicio de sesión expiró o es inválida. Inténtalo de nuevo.",
   AUTH_OAUTH_CANCELLED:
     "Cancelaste el inicio de sesión con el proveedor externo antes de completarlo.",
+  AUTH_MFA_INVALID_CODE:
+    "El código de verificación no es válido. Comprueba tu aplicación autenticadora o usa un código de respaldo.",
+  AUTH_MFA_CHALLENGE_INVALID:
+    "La verificación temporal expiró o no es válida. Inicia sesión nuevamente.",
+  AUTH_MFA_ALREADY_ENABLED:
+    "La autenticación en dos pasos ya está activada en tu cuenta.",
+  AUTH_MFA_NOT_ENABLED:
+    "La autenticación en dos pasos no está activada en tu cuenta.",
+  AUTH_MFA_SETUP_REQUIRED:
+    "Primero debes generar una clave de configuración antes de confirmar la autenticación en dos pasos.",
   RESOURCE_NOT_FOUND:
     "No encontramos el contenido solicitado o ya no está disponible.",
   RESOURCE_FORBIDDEN: "No tienes permisos para realizar esta acción.",
@@ -300,6 +315,16 @@ const ERROR_MESSAGES_EN: Record<KnownErrorCode, string> = {
     "Your OAuth sign-in session expired or is invalid. Please try again.",
   AUTH_OAUTH_CANCELLED:
     "You cancelled the external sign-in flow before completing it.",
+  AUTH_MFA_INVALID_CODE:
+    "The verification code is invalid. Check your authenticator app or use a valid backup code.",
+  AUTH_MFA_CHALLENGE_INVALID:
+    "The two-step verification attempt has expired or is invalid. Please sign in again.",
+  AUTH_MFA_ALREADY_ENABLED:
+    "Two-factor authentication is already enabled on your account.",
+  AUTH_MFA_NOT_ENABLED:
+    "Two-factor authentication is not enabled on your account.",
+  AUTH_MFA_SETUP_REQUIRED:
+    "You must start the setup process before confirming two-factor authentication.",
   RESOURCE_NOT_FOUND:
     "The requested content could not be found or is no longer available.",
   RESOURCE_FORBIDDEN: "You do not have permission to perform this action.",
@@ -434,6 +459,16 @@ const ERROR_MESSAGES_FR: Record<KnownErrorCode, string> = {
     "La session temporaire de connexion a expiré ou est invalide. Veuillez réessayer.",
   AUTH_OAUTH_CANCELLED:
     "Vous avez annulé la connexion externe avant de la terminer.",
+  AUTH_MFA_INVALID_CODE:
+    "Le code de vérification n'est pas valide. Vérifiez votre application d'authentification ou utilisez un code de secours.",
+  AUTH_MFA_CHALLENGE_INVALID:
+    "La vérification en deux étapes a expiré ou n'est pas valide. Veuillez vous reconnecter.",
+  AUTH_MFA_ALREADY_ENABLED:
+    "L'authentification à deux facteurs est déjà activée sur votre compte.",
+  AUTH_MFA_NOT_ENABLED:
+    "L'authentification à deux facteurs n'est pas activée sur votre compte.",
+  AUTH_MFA_SETUP_REQUIRED:
+    "Vous devez d'abord lancer la configuration avant de confirmer l'authentification à deux facteurs.",
   RESOURCE_NOT_FOUND:
     "Le contenu demandé est introuvable ou n'est plus disponible.",
   RESOURCE_FORBIDDEN:
@@ -574,6 +609,16 @@ const ERROR_MESSAGES_IT: Record<KnownErrorCode, string> = {
     "La sessione di accesso esterna è scaduta o non è valida. Riprova.",
   AUTH_OAUTH_CANCELLED:
     "Hai annullato l'accesso esterno prima del completamento.",
+  AUTH_MFA_INVALID_CODE:
+    "Il codice di verifica non è valido. Controlla l'app di autenticazione o usa un codice di backup.",
+  AUTH_MFA_CHALLENGE_INVALID:
+    "La verifica in due passaggi è scaduta o non è valida. Accedi nuovamente.",
+  AUTH_MFA_ALREADY_ENABLED:
+    "L'autenticazione a due fattori è già attiva sul tuo account.",
+  AUTH_MFA_NOT_ENABLED:
+    "L'autenticazione a due fattori non è attiva sul tuo account.",
+  AUTH_MFA_SETUP_REQUIRED:
+    "Devi prima avviare la configurazione prima di confermare l'autenticazione a due fattori.",
   RESOURCE_NOT_FOUND:
     "Il contenuto richiesto non è stato trovato o non è più disponibile.",
   RESOURCE_FORBIDDEN:

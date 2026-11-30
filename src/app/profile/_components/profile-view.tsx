@@ -1,7 +1,9 @@
 "use client";
 
+import { ActiveSessionsCard } from "@/app/profile/_components/active-sessions-card";
 import { LearningPreferencesCard } from "@/app/profile/_components/learning-preferences-card";
 import { ProfileOverviewCard } from "@/app/profile/_components/profile-overview-card";
+import { SecurityMfaCard } from "@/app/profile/_components/security-mfa-card";
 import { StreakCalendarCard } from "@/app/profile/_components/streak-calendar-card";
 import { SubscriptionPlanCard } from "@/app/profile/_components/subscription-plan-card";
 import { TourHelpCard } from "@/components/tour/tour-help-card";
@@ -129,6 +131,34 @@ function ProfileContent() {
             onCancelAccessRequest={data.handleCancelAccessRequest}
             onLogoutAll={data.handleLogoutAll}
             captchaContainerRef={data.captchaContainerRef}
+          />
+
+          <SecurityMfaCard
+            t={t}
+            locale={locale}
+            mfaStatus={data.mfaStatus}
+            mfaSetup={data.mfaSetup}
+            revealedBackupCodes={data.revealedBackupCodes}
+            isManagingMfa={data.isManagingMfa}
+            onStartSetup={data.handleStartMfaSetup}
+            onCancelSetup={data.handleCancelMfaSetup}
+            onConfirmSetup={data.handleConfirmMfaSetup}
+            onRegenerateBackupCodes={data.handleRegenerateBackupCodes}
+            onDisableMfa={data.handleDisableMfa}
+            onDismissBackupCodes={data.handleDismissBackupCodes}
+            onNotifyCopied={data.notifySecurityInfo}
+          />
+
+          <ActiveSessionsCard
+            t={t}
+            locale={locale}
+            sessions={data.activeSessions}
+            isRefreshing={data.isRefreshingSessions}
+            revokingSessionId={data.revokingSessionId}
+            isLoggingOutAll={data.isLoggingOutAll}
+            onRefresh={data.handleRefreshSessions}
+            onRevokeSession={data.handleRevokeSession}
+            onLogoutAll={data.handleLogoutAll}
           />
 
           <StripeCheckoutModal

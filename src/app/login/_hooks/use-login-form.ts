@@ -24,20 +24,47 @@ export function useLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { locale, t } = useLocale();
-  const { login, isAuthenticated, user, accessPhase } = useAuth();
+  const {
+    login,
+    verifyMfaLogin,
+    pendingMfaChallenge,
+    clearPendingMfaChallenge,
+    isAuthenticated,
+    user,
+    accessPhase,
+  } = useAuth();
   const captcha = useTurnstile("login");
 
   const redirectTarget = sanitizeRedirectPath(
     searchParams.get("redirect"),
     "/",
   );
+  const mfaParamActive = searchParams.get("mfa") === "1";
+  const mfaEmailParam = searchParams.get("mfaEmail")?.trim() || null;
 
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
+  const mfaCodeRef = useRef<HTMLInputElement>(null);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberDevice, setRememberDevice] = useState(false);
+
+  const [mfaChallengeState, setMfaChallengeState] = useState<{
+    active: boolean;
+    challengeToken: string | null;
+    email: string | null;
+  }>({
+    active: false,
+    challengeToken: null,
+    email: null,
+  });
+  const [mfaUrlDismissed, setMfaUrlDismissed] = useState(false);
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaTouched, setMfaTouched] = useState(false);
+  const [mfaCodeError, setMfaCodeError] = useState<string | undefined>(
+    undefined,
+  );
 
   const [touched, setTouched] = useState({
     email: false,
@@ -82,6 +109,20 @@ export function useLoginForm() {
       });
     }
   }, [locale, oauthErrorParam]);
+
+  useEffect(() => {
+    if (mfaParamActive && !mfaUrlDismissed) {
+      setInfoNotice({
+        title: t.auth.login.mfa.oauthNoticeTitle,
+        message: t.auth.login.mfa.oauthNoticeMessage,
+      });
+    }
+  }, [
+    mfaParamActive,
+    mfaUrlDismissed,
+    t.auth.login.mfa.oauthNoticeMessage,
+    t.auth.login.mfa.oauthNoticeTitle,
+  ]);
 
   useEffect(() => {
     if (isValidInviteRedirectPath(redirectTarget)) {
@@ -164,6 +205,59 @@ export function useLoginForm() {
     setInfoNotice(null);
   };
 
+  const mfaChallenge = {
+    active:
+      mfaChallengeState.active ||
+      Boolean(pendingMfaChallenge) ||
+      (mfaParamActive && !mfaUrlDismissed),
+    challengeToken:
+      mfaChallengeState.challengeToken ??
+      pendingMfaChallenge?.challengeToken ??
+      null,
+    email:
+      mfaChallengeState.email ??
+      pendingMfaChallenge?.email ??
+      (mfaParamActive && !mfaUrlDismissed ? mfaEmailParam : null),
+  };
+
+  const validateMfaCode = (value: string): string | undefined => {
+    if (!value.trim()) {
+      return t.auth.login.mfa.validationCodeRequired;
+    }
+    return undefined;
+  };
+
+  const handleMfaCodeChange = (nextValue: string): void => {
+    setMfaCode(nextValue);
+    if (mfaTouched) {
+      setMfaCodeError(validateMfaCode(nextValue));
+    }
+  };
+
+  const handleMfaCodeBlur = (): void => {
+    setMfaTouched(true);
+    setMfaCodeError(validateMfaCode(mfaCode));
+  };
+
+  const handleCancelMfa = (): void => {
+    setMfaUrlDismissed(true);
+    setMfaChallengeState({ active: false, challengeToken: null, email: null });
+    clearPendingMfaChallenge?.();
+    setMfaCode("");
+    setMfaTouched(false);
+    setMfaCodeError(undefined);
+    setApiError(null);
+    setInfoNotice(null);
+    if (mfaParamActive) {
+      const cleanHref =
+        redirectTarget && redirectTarget !== "/"
+          ? `/login?redirect=${encodeURIComponent(redirectTarget)}`
+          : "/login";
+      allowNextNavigation();
+      router.replace(cleanHref);
+    }
+  };
+
   const handleSubmit = async (
     event: FormEvent<HTMLFormElement>,
   ): Promise<void> => {
@@ -194,6 +288,28 @@ export function useLoginForm() {
       const loggedUser = captchaToken
         ? await login({ email, password }, { captchaToken })
         : await login({ email, password });
+
+      if (
+        loggedUser &&
+        "mfaRequired" in loggedUser &&
+        loggedUser.mfaRequired === true
+      ) {
+        setMfaUrlDismissed(false);
+        setMfaChallengeState({
+          active: true,
+          challengeToken:
+            "mfaChallengeToken" in loggedUser &&
+            typeof loggedUser.mfaChallengeToken === "string"
+              ? loggedUser.mfaChallengeToken
+              : null,
+          email: loggedUser.email ?? email.trim(),
+        });
+        setMfaCode("");
+        setMfaTouched(false);
+        setMfaCodeError(undefined);
+        return;
+      }
+
       allowNextNavigation();
       if (loggedUser.role === "admin") {
         router.replace("/admin");
@@ -238,6 +354,73 @@ export function useLoginForm() {
     }
   };
 
+  const handleMfaSubmit = async (
+    event: FormEvent<HTMLFormElement>,
+  ): Promise<void> => {
+    event.preventDefault();
+    if (isSubmitting) return;
+
+    setApiError(null);
+    setInfoNotice(null);
+
+    const codeError = validateMfaCode(mfaCode);
+    setMfaTouched(true);
+    setMfaCodeError(codeError);
+
+    if (codeError) {
+      mfaCodeRef.current?.focus();
+      return;
+    }
+
+    if (typeof verifyMfaLogin !== "function") {
+      setApiError({ message: t.auth.login.unexpectedError });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const loggedUser = await verifyMfaLogin({
+        ...(mfaChallenge.challengeToken
+          ? { challengeToken: mfaChallenge.challengeToken }
+          : {}),
+        code: mfaCode.trim(),
+      });
+      setMfaChallengeState({ active: false, challengeToken: null, email: null });
+      allowNextNavigation();
+      if (loggedUser.role === "admin") {
+        router.replace("/admin");
+      } else if (loggedUser.subscriptionTier === null) {
+        router.replace("/select-plan");
+      } else {
+        router.replace(redirectTarget);
+      }
+    } catch (error) {
+      if (error instanceof ApiClientError) {
+        if (error.code === ErrorCode.AUTH_MFA_CHALLENGE_INVALID) {
+          setMfaUrlDismissed(true);
+          setMfaChallengeState({
+            active: false,
+            challengeToken: null,
+            email: null,
+          });
+          clearPendingMfaChallenge?.();
+          setMfaCode("");
+          setMfaTouched(false);
+          setMfaCodeError(undefined);
+        }
+        setApiError({
+          message: error.getUserMessage(locale),
+        });
+      } else {
+        setApiError({
+          message: t.auth.login.unexpectedError,
+        });
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const registerHref =
     redirectTarget && redirectTarget !== "/"
       ? `/register?redirect=${encodeURIComponent(redirectTarget)}`
@@ -248,10 +431,15 @@ export function useLoginForm() {
     captchaContainerRef: captcha.containerRef,
     emailRef,
     passwordRef,
+    mfaCodeRef,
     email,
     password,
     rememberDevice,
     setRememberDevice,
+    mfaChallenge,
+    mfaCode,
+    mfaTouched,
+    mfaCodeError,
     touched,
     fieldErrors,
     apiError,
@@ -265,7 +453,11 @@ export function useLoginForm() {
     handlePasswordChange,
     handleEmailBlur,
     handlePasswordBlur,
+    handleMfaCodeChange,
+    handleMfaCodeBlur,
+    handleCancelMfa,
     clearNotices,
     handleSubmit,
+    handleMfaSubmit,
   };
 }

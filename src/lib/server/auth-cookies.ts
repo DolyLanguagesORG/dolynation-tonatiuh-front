@@ -10,6 +10,8 @@ import "server-only";
 export const ACCESS_COOKIE_NAME = "doly_access_token";
 export const REFRESH_COOKIE_NAME = "doly_refresh_token";
 export const SESSION_FLAG_COOKIE_NAME = "doly_session";
+export const MFA_CHALLENGE_COOKIE_NAME = "doly_mfa_challenge";
+export const MFA_CHALLENGE_COOKIE_MAX_AGE = 300;
 
 /**
  * Duración máxima de cookies de sesión (30 días, alineado con `JWT_REFRESH_TTL`).
@@ -93,7 +95,7 @@ export function clearSessionCookies(headers: Headers): void {
     { name: REFRESH_COOKIE_NAME, httpOnly: true },
     { name: SESSION_FLAG_COOKIE_NAME, httpOnly: false },
   ]) {
-    headers.append(
+      headers.append(
       "set-cookie",
       buildCookieString({
         name: spec.name,
@@ -103,4 +105,37 @@ export function clearSessionCookies(headers: Headers): void {
       }),
     );
   }
+}
+
+/**
+ * Almacena el reto temporal MFA en una cookie `HttpOnly` de corta vida (5 min).
+ */
+export function appendMfaChallengeCookie(
+  headers: Headers,
+  challengeToken: string,
+): void {
+  headers.append(
+    "set-cookie",
+    buildCookieString({
+      name: MFA_CHALLENGE_COOKIE_NAME,
+      value: challengeToken,
+      httpOnly: true,
+      maxAge: MFA_CHALLENGE_COOKIE_MAX_AGE,
+    }),
+  );
+}
+
+/**
+ * Expira la cookie temporal del reto MFA una vez completado o cancelado.
+ */
+export function clearMfaChallengeCookie(headers: Headers): void {
+  headers.append(
+    "set-cookie",
+    buildCookieString({
+      name: MFA_CHALLENGE_COOKIE_NAME,
+      value: "",
+      httpOnly: true,
+      maxAge: 0,
+    }),
+  );
 }

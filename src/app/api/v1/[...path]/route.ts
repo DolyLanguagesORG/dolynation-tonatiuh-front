@@ -2,8 +2,11 @@ import { type NextRequest } from "next/server";
 
 import {
   ACCESS_COOKIE_NAME,
+  appendMfaChallengeCookie,
   appendSessionCookies,
+  clearMfaChallengeCookie,
   clearSessionCookies,
+  MFA_CHALLENGE_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
 } from "@/lib/server/auth-cookies";
 import { backendInternalUrl } from "@/lib/server/backend-url";
@@ -63,6 +66,7 @@ const ALLOWED_METHODS = new Set([
 
 const PUBLIC_NO_BEARER_ROUTES = new Set([
   "auth/login",
+  "auth/mfa/verify",
   "auth/register",
   "auth/refresh",
   "auth/verify-email",
@@ -185,12 +189,15 @@ function sanitizeAuthEnvelopeForBrowser(
       typeof parsed.data.emailVerified === "boolean"
         ? parsed.data.emailVerified
         : undefined;
+    const includeMfaFalse =
+      routeKey === "auth/login" || routeKey === "auth/mfa/verify";
 
     return JSON.stringify({
       message: parsed.message ?? "OK",
       data: {
         user: parsed.data.user ?? null,
         authenticated: true,
+        ...(includeMfaFalse ? { mfaRequired: false } : {}),
         ...(emailVerified !== undefined ? { emailVerified } : {}),
         ...(expiresIn !== undefined ? { expiresIn } : {}),
       },
@@ -415,6 +422,32 @@ async function proxy(request: NextRequest, path: string[]): Promise<Response> {
     headers.set("content-type", "application/json");
   }
 
+  if (routeKey === "auth/mfa/verify" && method === "POST") {
+    const cookieMfaChallenge =
+      request.cookies.get(MFA_CHALLENGE_COOKIE_NAME)?.value?.trim() ?? "";
+    const rawText = rawBuffer ? new TextDecoder().decode(rawBuffer) : "";
+    if (cookieMfaChallenge) {
+      try {
+        const parsedVerify = rawText.trim()
+          ? (JSON.parse(rawText) as Record<string, unknown>)
+          : {};
+        const explicitToken =
+          typeof parsedVerify.challengeToken === "string"
+            ? parsedVerify.challengeToken.trim()
+            : "";
+        if (!explicitToken) {
+          outboundBody = JSON.stringify({
+            ...parsedVerify,
+            challengeToken: cookieMfaChallenge,
+          });
+          headers.set("content-type", "application/json");
+        }
+      } catch {
+        // Si el cuerpo no es JSON válido, se reenvía tal cual para que valide backend.
+      }
+    }
+  }
+
   let upstream: Response;
   try {
     upstream = await fetch(target, {
@@ -500,13 +533,41 @@ async function proxy(request: NextRequest, path: string[]): Promise<Response> {
     clearSessionCookies(responseHeaders);
   }
 
+  const contentType = upstream.headers.get("content-type") ?? "";
+  const isCurrentSessionRevokeRoute =
+    method === "DELETE" && /^auth\/sessions\/\d+$/.test(routeKey);
+
+  if (
+    isCurrentSessionRevokeRoute &&
+    upstream.ok &&
+    contentType.includes("application/json")
+  ) {
+    const rawJson = await upstream.text();
+    try {
+      const parsedRevoke = JSON.parse(rawJson) as {
+        data?: { isCurrentSession?: unknown } | null;
+      };
+      if (parsedRevoke?.data?.isCurrentSession === true) {
+        invalidateRefreshCache(cookieRefreshToken);
+        clearSessionCookies(responseHeaders);
+      }
+    } catch {
+      // Ignorar errores de parseo en cuerpo ya validado upstream.
+    }
+    return new Response(rawJson, {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers: responseHeaders,
+    });
+  }
+
   const isAuthTokenIssuedRoute =
     method === "POST" &&
     (routeKey === "auth/login" ||
+      routeKey === "auth/mfa/verify" ||
       routeKey === "auth/register" ||
       routeKey === "auth/verify-email");
 
-  const contentType = upstream.headers.get("content-type") ?? "";
   if (
     isAuthTokenIssuedRoute &&
     upstream.ok &&
@@ -516,11 +577,41 @@ async function proxy(request: NextRequest, path: string[]): Promise<Response> {
     let responseBody = rawJson;
 
     try {
-      const parsed = JSON.parse(rawJson) as unknown;
+      const parsed = JSON.parse(rawJson) as {
+        message?: unknown;
+        data?: {
+          user?: unknown;
+          mfaRequired?: unknown;
+          mfaChallengeToken?: unknown;
+        } | null;
+      };
       const issuedTokens = extractSessionTokensFromEnvelope(parsed);
       if (issuedTokens) {
         appendSessionCookies(responseHeaders, issuedTokens);
+        clearMfaChallengeCookie(responseHeaders);
         responseBody = sanitizeAuthEnvelopeForBrowser(routeKey, rawJson);
+      } else if (
+        routeKey === "auth/login" &&
+        parsed?.data?.mfaRequired === true
+      ) {
+        clearSessionCookies(responseHeaders);
+        const challengeToken =
+          typeof parsed.data.mfaChallengeToken === "string"
+            ? parsed.data.mfaChallengeToken
+            : null;
+        if (challengeToken) {
+          appendMfaChallengeCookie(responseHeaders, challengeToken);
+        }
+        responseBody = JSON.stringify({
+          message: parsed.message ?? "MFA verification required",
+          data: {
+            user: parsed.data.user ?? null,
+            authenticated: false,
+            mfaRequired: true,
+            ...(challengeToken ? { mfaChallengeToken: challengeToken } : {}),
+          },
+          error: null,
+        });
       } else if (routeKey === "auth/register") {
         // Cuando la verificación por correo es obligatoria, el registro no emite tokens:
         // limpiamos cookies previas para que no quede una sesión anterior activa.

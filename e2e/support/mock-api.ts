@@ -16,8 +16,20 @@ export interface MockUserState {
   currentStreak: number;
   lastStreakDate: string | null;
   emailVerifiedAt: string | null;
+  mfaEnabled?: boolean;
   locale: TargetLanguageCode;
   createdAt: string;
+}
+
+export interface MockAuthSession {
+  id: number;
+  deviceLabel: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+  expiresAt: string;
+  isCurrent: boolean;
 }
 
 export interface MockAccessRequest {
@@ -204,6 +216,10 @@ export interface MockBackendConfig {
   initialFriendReadingsByUserId?: Record<number, MockFriendReading[]>;
   initialFriendCategoriesByUserId?: Record<number, string[]>;
   initialFriendStreaks?: MockFriendStreak[];
+  initialMfaEnabled?: boolean;
+  initialMfaValidCode?: string;
+  initialMfaBackupCodes?: string[];
+  initialSessions?: MockAuthSession[];
   oauthProviders?: Array<{
     provider: "google" | "microsoft";
     enabled: boolean;
@@ -327,6 +343,10 @@ export interface MockBackendHandle {
     friendReadingsByUserId: Record<number, MockFriendReading[]>;
     friendCategoriesByUserId: Record<number, string[]>;
     friendStreaks: MockFriendStreak[];
+    mfaEnabled: boolean;
+    mfaValidCode: string;
+    mfaBackupCodes: string[];
+    sessions: MockAuthSession[];
     requests: {
       method: string;
       path: string;
@@ -407,10 +427,33 @@ export async function attachMockBackend(
     currentStreak: 3,
     lastStreakDate: "2026-11-13",
     emailVerifiedAt: "2026-11-13T00:00:00.000Z",
+    mfaEnabled: Boolean(config.initialMfaEnabled ?? config.initialUser?.mfaEnabled),
     locale: "es",
     createdAt: "2026-11-01T00:00:00.000Z",
     ...config.initialUser,
   };
+
+  const defaultCurrentSession: MockAuthSession = {
+    id: 1,
+    deviceLabel: "Chrome en Linux",
+    ipAddress: "127.0.0.1",
+    userAgent: "Mozilla/5.0 Chrome/126.0 Linux",
+    createdAt: "2026-11-28T10:00:00.000Z",
+    lastUsedAt: "2026-11-30T08:00:00.000Z",
+    expiresAt: "2026-12-30T10:00:00.000Z",
+    isCurrent: true,
+  };
+
+  const initialBackupCodes = config.initialMfaBackupCodes ?? [
+    "ABCD-1234",
+    "EFGH-5678",
+    "JKLM-9012",
+    "NPQR-3456",
+    "STUV-7890",
+    "WXYZ-2345",
+    "BCDE-6789",
+    "FGHI-0123",
+  ];
 
   let nextReadingId =
     Math.max(100, ...(config.initialReadings ?? []).map((r) => r.id)) + 1;
@@ -467,6 +510,14 @@ export async function attachMockBackend(
       ...(config.initialFriendCategoriesByUserId ?? {}),
     },
     friendStreaks: [...(config.initialFriendStreaks ?? [])],
+    mfaEnabled: Boolean(config.initialMfaEnabled ?? defaultUser.mfaEnabled),
+    mfaValidCode: config.initialMfaValidCode ?? "123456",
+    mfaBackupCodes: [...initialBackupCodes],
+    sessions: config.initialSessions
+      ? [...config.initialSessions]
+      : config.initialAuthenticated
+        ? [defaultCurrentSession]
+        : [],
     requests: [],
   };
 
@@ -739,10 +790,68 @@ export async function attachMockBackend(
           "Debes confirmar tu correo antes de iniciar sesión.",
         );
       }
+      if (state.mfaEnabled) {
+        await setSessionCookie(false);
+        return okResponse(route, {
+          user: { ...state.user, mfaEnabled: true },
+          authenticated: false,
+          mfaRequired: true,
+          mfaChallengeToken: "mock-mfa-challenge-token",
+        });
+      }
+      if (state.sessions.length === 0) {
+        state.sessions.push({ ...defaultCurrentSession });
+      }
       await setSessionCookie(true);
       return okResponse(route, {
-        user: state.user,
+        user: { ...state.user, mfaEnabled: state.mfaEnabled },
         authenticated: true,
+        mfaRequired: false,
+        expiresIn: 300,
+      });
+    }
+
+    if (apiPath === "/auth/mfa/verify" && method === "POST") {
+      const body = (parsedBody ?? {}) as {
+        challengeToken?: string;
+        code?: string;
+      };
+      if (
+        !state.user ||
+        !state.mfaEnabled ||
+        (body.challengeToken && body.challengeToken !== "mock-mfa-challenge-token")
+      ) {
+        return errorResponse(
+          route,
+          401,
+          "AUTH_MFA_CHALLENGE_INVALID",
+          "Invalid MFA challenge",
+        );
+      }
+      const normalizedCode = (body.code ?? "").trim().toUpperCase().replace(/[\s-]+/g, "");
+      const validTotpNormalized = state.mfaValidCode.trim().toUpperCase().replace(/[\s-]+/g, "");
+      const backupIdx = state.mfaBackupCodes.findIndex(
+        (c) => c.trim().toUpperCase().replace(/[\s-]+/g, "") === normalizedCode,
+      );
+      if (normalizedCode !== validTotpNormalized && backupIdx === -1) {
+        return errorResponse(
+          route,
+          401,
+          "AUTH_MFA_INVALID_CODE",
+          "Invalid verification code",
+        );
+      }
+      if (backupIdx !== -1) {
+        state.mfaBackupCodes.splice(backupIdx, 1);
+      }
+      if (state.sessions.length === 0) {
+        state.sessions.push({ ...defaultCurrentSession });
+      }
+      await setSessionCookie(true);
+      return okResponse(route, {
+        user: { ...state.user, mfaEnabled: true },
+        authenticated: true,
+        mfaRequired: false,
         expiresIn: 300,
       });
     }
@@ -811,6 +920,7 @@ export async function attachMockBackend(
     }
 
     if (apiPath === "/auth/logout-all" && method === "POST") {
+      state.sessions = [];
       await setSessionCookie(false);
       return okResponse(route, null);
     }
@@ -867,7 +977,148 @@ export async function attachMockBackend(
     if (apiPath === "/auth/me" && method === "GET") {
       return okResponse(route, {
         ...state.user,
+        mfaEnabled: state.mfaEnabled,
         role: state.user.role ?? "student",
+      });
+    }
+
+    if (apiPath === "/auth/mfa/status" && method === "GET") {
+      return okResponse(route, {
+        enabled: state.mfaEnabled,
+        enabledAt: state.mfaEnabled ? "2026-11-29T12:00:00.000Z" : null,
+        backupCodesRemaining: state.mfaEnabled ? state.mfaBackupCodes.length : 0,
+      });
+    }
+
+    if (apiPath === "/auth/mfa/setup" && method === "POST") {
+      if (state.mfaEnabled) {
+        return errorResponse(
+          route,
+          409,
+          "AUTH_MFA_ALREADY_ENABLED",
+          "MFA already enabled",
+        );
+      }
+      const secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+      return okResponse(route, {
+        secret,
+        otpauthUrl: `otpauth://totp/DolyNation:${encodeURIComponent(state.user.email)}?secret=${secret}&issuer=DolyNation`,
+        issuer: "DolyNation",
+        accountName: state.user.email,
+      });
+    }
+
+    if (apiPath === "/auth/mfa/confirm" && method === "POST") {
+      const body = (parsedBody ?? {}) as { code?: string };
+      if ((body.code ?? "").trim() !== state.mfaValidCode) {
+        return errorResponse(
+          route,
+          401,
+          "AUTH_MFA_INVALID_CODE",
+          "Invalid TOTP code",
+        );
+      }
+      state.mfaEnabled = true;
+      state.user.mfaEnabled = true;
+      state.mfaBackupCodes = [
+        "ABCD-1234",
+        "EFGH-5678",
+        "JKLM-9012",
+        "NPQR-3456",
+        "STUV-7890",
+        "WXYZ-2345",
+        "BCDE-6789",
+        "FGHI-0123",
+      ];
+      return okResponse(route, {
+        enabled: true,
+        backupCodes: [...state.mfaBackupCodes],
+      });
+    }
+
+    if (apiPath === "/auth/mfa/backup-codes/regenerate" && method === "POST") {
+      const body = (parsedBody ?? {}) as { code?: string };
+      if (!state.mfaEnabled) {
+        return errorResponse(
+          route,
+          400,
+          "AUTH_MFA_NOT_ENABLED",
+          "MFA not enabled",
+        );
+      }
+      if ((body.code ?? "").trim() !== state.mfaValidCode) {
+        return errorResponse(
+          route,
+          401,
+          "AUTH_MFA_INVALID_CODE",
+          "Invalid TOTP code",
+        );
+      }
+      state.mfaBackupCodes = [
+        "RGEN-1111",
+        "RGEN-2222",
+        "RGEN-3333",
+        "RGEN-4444",
+        "RGEN-5555",
+        "RGEN-6666",
+        "RGEN-7777",
+        "RGEN-8888",
+      ];
+      return okResponse(route, {
+        backupCodes: [...state.mfaBackupCodes],
+      });
+    }
+
+    if (apiPath === "/auth/mfa/disable" && method === "POST") {
+      const body = (parsedBody ?? {}) as { code?: string };
+      if (!state.mfaEnabled) {
+        return errorResponse(
+          route,
+          400,
+          "AUTH_MFA_NOT_ENABLED",
+          "MFA not enabled",
+        );
+      }
+      if ((body.code ?? "").trim() !== state.mfaValidCode) {
+        return errorResponse(
+          route,
+          401,
+          "AUTH_MFA_INVALID_CODE",
+          "Invalid TOTP code",
+        );
+      }
+      state.mfaEnabled = false;
+      state.user.mfaEnabled = false;
+      state.mfaBackupCodes = [];
+      return okResponse(route, { enabled: false });
+    }
+
+    if (apiPath === "/auth/sessions" && method === "GET") {
+      return okResponse(route, {
+        sessions: [...state.sessions],
+      });
+    }
+
+    const revokeSessionMatch = /^\/auth\/sessions\/(\d+)$/.exec(apiPath);
+    if (revokeSessionMatch && method === "DELETE") {
+      const sessionId = Number(revokeSessionMatch[1]);
+      const target = state.sessions.find((s) => s.id === sessionId);
+      if (!target) {
+        return errorResponse(
+          route,
+          404,
+          "RESOURCE_NOT_FOUND",
+          "Session not found",
+        );
+      }
+      state.sessions = state.sessions.filter((s) => s.id !== sessionId);
+      if (target.isCurrent) {
+        await setSessionCookie(false);
+      }
+      return okResponse(route, {
+        revoked: true,
+        sessionId: target.id,
+        isCurrentSession: target.isCurrent,
       });
     }
 
