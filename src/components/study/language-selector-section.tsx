@@ -25,7 +25,7 @@ export function LanguageSelectorSection({
   const t = getDictionary(locale);
 
   return (
-    <fieldset className="flex flex-col gap-3">
+    <fieldset className="flex flex-col gap-3" data-tour="generate-language">
       <legend>
         <Eyebrow tone="muted" as="span">
           {title}

@@ -60,7 +60,7 @@ export function ReadingToolbar({
   const estMinutes = estimateReadingMinutes(reading.wordCount, reading.content);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5" data-tour="reading-toolbar">
       <PageHeader
         backHref="/readings"
         backLabel={t.readings.backToReadings}
@@ -130,6 +130,7 @@ export function ReadingToolbar({
                   : t.readings.downloadForOfflineButton
               }
               className="normal-case tracking-normal"
+              data-tour="reading-offline"
             >
               {isSavedOffline
                 ? t.readings.downloadedForOfflineButton
@@ -152,6 +153,7 @@ export function ReadingToolbar({
               onClick={onOpenGlossary}
               aria-label={t.readings.openGlossaryAria}
               className="normal-case tracking-normal"
+              data-tour="reading-glossary"
             >
               {t.readings.glossaryDrawerButton}
               {consultedCount > 0 ? ` (${consultedCount})` : ""}

@@ -49,7 +49,7 @@ export function CategorySelectorSection({
   const t = getDictionary(locale);
 
   return (
-    <fieldset className="flex flex-col gap-3">
+    <fieldset className="flex flex-col gap-3" data-tour="generate-category">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <legend>
           <Eyebrow tone="muted" as="span">

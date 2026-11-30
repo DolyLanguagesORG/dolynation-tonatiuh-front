@@ -669,6 +669,7 @@ export function ReadingArticle({
       onMouseUp={(event) => captureRangeSelection(event)}
       onTouchEnd={() => captureRangeSelection({})}
       className={`relative flex flex-col gap-6 font-serif text-heading ${FONT_SCALE_CLASS[fontScale]}`}
+      data-tour="reading-article"
     >
       {floatingPos && (pendingSpan || dragError) && (
         <div

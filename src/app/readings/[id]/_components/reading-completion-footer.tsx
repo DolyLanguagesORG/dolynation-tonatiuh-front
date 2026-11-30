@@ -27,7 +27,7 @@ export function ReadingCompletionFooter({
     reading.status === "completed" && typeof reading.score === "number";
 
   return (
-    <div className="flex flex-col gap-6 pt-2">
+    <div className="flex flex-col gap-6 pt-2" data-tour="reading-footer">
       <Divider />
 
       <Card

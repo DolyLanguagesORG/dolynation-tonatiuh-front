@@ -147,7 +147,12 @@ export function StreakCalendarCard({
   };
 
   return (
-    <Card padding="lg" as="section" className="flex flex-col gap-6">
+    <Card
+      padding="lg"
+      as="section"
+      className="flex flex-col gap-6"
+      data-tour="profile-streak"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Icon name="calendar" size="md" className="text-heading" />

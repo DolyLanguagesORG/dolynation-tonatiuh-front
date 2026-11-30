@@ -108,7 +108,12 @@ export function ProfileOverviewCard({
   };
 
   return (
-    <Card padding="lg" as="section" className="flex flex-col gap-6">
+    <Card
+      padding="lg"
+      as="section"
+      className="flex flex-col gap-6"
+      data-tour="profile-overview"
+    >
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div className="flex min-w-0 items-start gap-4">
           <div

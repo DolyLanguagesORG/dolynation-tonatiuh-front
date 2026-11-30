@@ -59,7 +59,11 @@ export function GlossaryFiltersBar({
   onSearchChange,
 }: GlossaryFiltersBarProps) {
   return (
-    <Card padding="md" className="flex flex-col gap-4">
+    <Card
+      padding="md"
+      className="flex flex-col gap-4"
+      data-tour="glossary-filters"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="radiogroup"
@@ -171,6 +175,7 @@ export function GlossaryFiltersBar({
 
       <Input
         type="search"
+        data-tour="glossary-search"
         label={t.glossary.searchPlaceholder}
         placeholder={t.glossary.searchPlaceholder}
         value={searchQuery}

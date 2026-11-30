@@ -99,7 +99,10 @@ export function GlossaryView() {
           </Alert>
         )}
 
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div
+          className="grid grid-cols-2 gap-4 md:grid-cols-4"
+          data-tour="glossary-stats"
+        >
           <StatCard
             label={t.glossary.statsTotal}
             value={glossary.counts.scopedTotal}
