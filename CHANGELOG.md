@@ -11,6 +11,13 @@ un PR de release contra `develop` que sube la versión y escribe esta sección; 
 mergearlo se crean el tag anotado y la GitHub Release. Ver
 [`conventions/versioning.md`](https://github.com/DolyLanguagesORG/dolynation-ehecatl-docs/blob/develop/conventions/versioning.md).
 
+## [2.3.0](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/compare/v2.2.0...v2.3.0) (2026-11-30)
+
+
+### Features
+
+* **auth:** agregar interfaz multi-canal de recuperacion de contrasena ([#247](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/issues/247)) ([07c90d6](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/commit/07c90d6e94450137352f68552480b66204178ca5))
+
 ## [2.2.0](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/compare/v2.1.0...v2.2.0) (2026-11-30)
 
 
