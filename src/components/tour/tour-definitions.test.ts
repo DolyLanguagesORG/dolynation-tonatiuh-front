@@ -4,7 +4,11 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "@jest/globals";
 
 import { buildTourDefinitions } from "@/components/tour/tour-definitions";
-import { TOUR_IDS } from "@/components/tour/tour-types";
+import {
+  EMPTY_TOUR_RUN_CONTEXT,
+  TOUR_IDS,
+  type TourRunContext,
+} from "@/components/tour/tour-types";
 import { getDictionary } from "@/i18n";
 
 const SRC_DIR = resolve(process.cwd(), "src");
@@ -83,7 +87,30 @@ describe("tour-definitions", () => {
     for (const tour of tours) {
       for (const step of tour.steps) {
         expect(step.title.trim().length).toBeGreaterThan(0);
-        expect(step.body.trim().length).toBeGreaterThan(0);
+        // El cuerpo puede ser una función del estado real del usuario: se
+        // comprueba con el contexto más adverso (sin nada hecho).
+        const body =
+          typeof step.body === "function"
+            ? step.body(EMPTY_TOUR_RUN_CONTEXT)
+            : step.body;
+        expect(body.trim().length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("el cuerpo de cada paso dice algo también con el estado lleno", () => {
+    const lleno: TourRunContext = {
+      hasReadings: true,
+      readingsCount: 3,
+      glossaryCount: 7,
+      isOnboardingComplete: true,
+      isReadingEvaluated: false,
+    };
+    for (const tour of tours) {
+      for (const step of tour.steps) {
+        const body =
+          typeof step.body === "function" ? step.body(lleno) : step.body;
+        expect(body.trim().length).toBeGreaterThan(0);
       }
     }
   });

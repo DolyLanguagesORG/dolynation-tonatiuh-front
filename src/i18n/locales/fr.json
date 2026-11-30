@@ -1682,6 +1682,26 @@
       "stepAnnouncement": "Étape {current} sur {total} : {title}",
       "dialogAria": "Visite guidée de l'application"
     },
+    "hub": {
+      "title": "Aide et tutoriels",
+      "description": "Des parcours courts pour utiliser l'application sans vous perdre.",
+      "eyebrow": "[GUIDE DE L'APPLICATION] / AIDE",
+      "cardDescription": "Refaites n'importe quel parcours quand vous voulez : celui de bienvenue, celui pour créer une lecture, celui de vos lectures, celui pour lire et évaluer, celui du profil et celui du glossaire.",
+      "openButton": "Voir les parcours",
+      "start": "Commencer",
+      "inProgress": "En cours",
+      "needsReading": "Il vous faut au moins une lecture pour voir ce parcours.",
+      "needsReadingAction": "Aucune lecture",
+      "footnoteSeen": "Vous avez déjà fait le parcours de bienvenue. Vous pouvez refaire n'importe lequel quand vous voulez.",
+      "footnoteNew": "Le parcours de bienvenue vous attend : moins d'une minute."
+    },
+    "welcome": {
+      "title": "Voici comment fonctionne l'application",
+      "description": "Un parcours de moins d'une minute sur tout ce que vous pouvez faire ici.",
+      "body": "Si vous préférez, on le saute : le bouton d'aide reste disponible sur chaque écran pour quand vous en aurez besoin.",
+      "start": "Voir le parcours",
+      "skip": "Pas maintenant"
+    },
     "tours": {
       "basics": {
         "title": "Premiers pas",
@@ -1689,7 +1709,7 @@
         "steps": {
           "welcome": {
             "title": "Voici comment ça marche",
-            "body": "DolyNation écrit une histoire dans la langue que vous apprenez, puis vous pose des questions pour vérifier ce que vous avez compris. Ce parcours vous montre où tout se trouve. Vous pouvez le passer à tout moment."
+            "body": "DolyNation écrit une histoire dans la langue que vous apprenez, puis vous demande un résumé avec vos propres mots pour vérifier ce que vous avez compris. Ce parcours vous montre où tout se trouve. Vous pouvez le passer à tout moment."
           },
           "menu": {
             "title": "Votre menu",
@@ -1701,11 +1721,11 @@
           },
           "streak": {
             "title": "Votre série",
-            "body": "Chaque jour où vous lisez, la série gagne un jour. C'est la seule chose dont l'application vous rappelle chaque jour. Si elle se casse, elle repart à zéro le lendemain : il ne se passe rien."
+            "body": "Chaque jour où vous envoyez une évaluation, la série gagne un jour. C'est la seule chose dont l'application vous rappelle chaque jour. Si vous sautez l'évaluation, la série ne bouge pas ; et si elle se casse, elle repart à zéro le lendemain : il ne se passe rien."
           },
           "quickGenerate": {
             "title": "Le raccourci",
-            "body": "Créer une lecture sans rien changer. Et au passage, vous voyez combien de jours de quota il vous reste avec votre formule."
+            "body": "Créer une lecture sans rien changer. Et au passage, vous voyez combien de lectures il vous reste aujourd'hui avec votre formule."
           },
           "recentReadings": {
             "title": "Vos lectures",
@@ -1727,7 +1747,7 @@
         "steps": {
           "language": {
             "title": "La langue cible",
-            "body": "C'est la langue que vous voulez pratiquer. Le texte y sera, pas dans la langue de l'interface. Si votre formule en inclut plusieurs, vous pouvez en avoir plusieurs actives à la fois."
+            "body": "C'est la langue que vous voulez pratiquer. Le texte y sera, pas dans la langue de l'interface. Selon votre formule vous pouvez en avoir plusieurs actives à la fois : celles qui vous restent sont indiquées."
           },
           "category": {
             "title": "Les domaines thématiques",
@@ -1747,6 +1767,29 @@
           }
         }
       },
+      "readings": {
+        "title": "Mes lectures",
+        "summary": "Où sont toutes vos histoires et comment les retrouver.",
+        "steps": {
+          "list": {
+            "title": "Vos lectures",
+            "body": "Chaque ligne est une lecture : son titre, la langue dans laquelle elle est, la difficulté, votre note et la date. Celles que vous n'avez pas encore évaluées apparaissent comme en attente.",
+            "bodyEmpty": "Vos lectures seront ici. Vous n'en avez pas encore : créez-en une avec le bouton Nouvelle lecture."
+          },
+          "filters": {
+            "title": "Les filtres",
+            "body": "Vous pouvez filtrer par état (en attente ou déjà évaluées), par langue et par difficulté, ou chercher par titre. Les filtres se combinent."
+          },
+          "newReading": {
+            "title": "En créer une autre",
+            "body": "Ce bouton vous mène à l'écran de création, où vous choisissez la langue, les thèmes, la difficulté et la longueur. Chaque nouvelle lecture compte pour le quota du jour."
+          },
+          "delete": {
+            "title": "Supprimer une lecture",
+            "body": "Vous pouvez supprimer une lecture depuis sa ligne. Attention : cela ne rend pas votre quota du jour, ni n'annule la série de ce jour-là."
+          }
+        }
+      },
       "read": {
         "title": "Lire et évaluer",
         "summary": "Comment lire une histoire et vérifier ce que vous avez compris.",
@@ -1757,7 +1800,7 @@
           },
           "article": {
             "title": "Le texte",
-            "body": "Cliquez sur un mot pour le surligner, et deux fois pour sélectionner toute la phrase. Chaque mot surligné peut être analysé par l'IA et enregistré dans votre glossaire."
+            "body": "Cliquez sur un mot pour le sélectionner. Continuez en cliquant d'autres mots ou en faisant glisser jusqu'où vous voulez, et quand vous avez ce que vous cherchiez, appuyez sur Demander de l'aide : l'IA explique cette phrase dans la langue de la lecture."
           },
           "glossary": {
             "title": "Le glossaire de la lecture",
@@ -1769,7 +1812,15 @@
           },
           "footer": {
             "title": "Continuer avec l'évaluation",
-            "body": "Une fois terminé, répondez aux questions pour voir ce que vous avez compris et quels mots il vous manquait. Si vous la sautez, il ne se passe rien : vous pouvez revenir à la lecture quand vous voulez."
+            "body": "Une fois terminé, envoyez votre résumé pour que l'IA l'évalue. Si vous n'en avez pas envie maintenant, il ne se passe rien : vous pouvez revenir à la lecture quand vous voulez."
+          },
+          "evaluationWhat": {
+            "title": "L'évaluation n'est pas un examen",
+            "body": "Il n'y a pas de questions à choix multiples. On vous demande de rédiger, avec vos propres mots, un résumé des idées centrales du texte que vous venez de lire : cent mots au minimum, cinq cents au maximum."
+          },
+          "evaluationCriteria": {
+            "title": "Comment vous êtes noté",
+            "body": "L'IA lit votre résumé et l'évalue sur trois dimensions : rétention thématique (si vous saisissez les idées et l'argument central), lexique contextuel (si vous employez le vocabulaire du texte avec précision) et clarté syntaxique (si c'est bien structuré et avec des transitions)."
           }
         }
       },
@@ -1783,11 +1834,11 @@
           },
           "streak": {
             "title": "Votre calendrier",
-            "body": "Chaque jour où vous lisez, la série gagne un jour. Ici vous voyez tout le mois : les jours complétés, ceux qui ne l'ont pas été et l'objectif quotidien."
+            "body": "Chaque jour où vous envoyez une évaluation, la série gagne un jour. Ici vous voyez tout le mois : les jours complétés, ceux qui ne l'ont pas été et l'objectif quotidien."
           },
           "preferences": {
             "title": "Vos préférences",
-            "body": "Les langues que vous pratiquez et les thèmes qui vous intéressent. Les changer change ce que l'application vous propose, et certains changements sont limités."
+            "body": "Les langues que vous pratiquez et les thèmes qui vous intéressent. Ajouter une nouvelle langue est gratuit tant qu'il vous reste des places, mais remplacer une langue déjà utilisée est bloqué un an (ou se débloque en dépensant un crédit)."
           },
           "subscription": {
             "title": "Votre abonnement",
@@ -1801,7 +1852,8 @@
         "steps": {
           "stats": {
             "title": "Ce que vous avez",
-            "body": "Combien d'entrées vous avez, combien sont des mots, combien sont des phrases et combien vous avez gardées pour réviser."
+            "body": "Combien d'entrées vous avez, combien sont des mots, combien sont des phrases et combien vous avez gardées pour réviser.",
+            "bodyEmpty": "Vous n'avez encore gardé aucun mot. Les mots que vous relevez en lisant apparaîtront ici, avec leur traduction et le fragment où vous les avez trouvés."
           },
           "filters": {
             "title": "Les filtres",
@@ -1817,26 +1869,6 @@
           }
         }
       }
-    },
-    "hub": {
-      "title": "Aide et tutoriels",
-      "description": "Des parcours courts pour utiliser l'application sans vous perdre.",
-      "eyebrow": "[GUIDE DE L'APPLICATION] / AIDE",
-      "cardDescription": "Refaites n'importe quel parcours quand vous voulez : celui de bienvenue, celui pour créer une lecture, celui pour lire et évaluer, celui du profil et celui du glossaire.",
-      "openButton": "Voir les parcours",
-      "start": "Commencer",
-      "inProgress": "En cours",
-      "needsReading": "Il vous faut au moins une lecture pour voir ce parcours.",
-      "needsReadingAction": "Aucune lecture",
-      "footnoteSeen": "Vous avez déjà fait le parcours de bienvenue. Vous pouvez refaire n'importe lequel quand vous voulez.",
-      "footnoteNew": "Le parcours de bienvenue vous attend : moins d'une minute."
-    },
-    "welcome": {
-      "title": "Voici comment fonctionne l'application",
-      "description": "Un parcours de moins d'une minute sur tout ce que vous pouvez faire ici.",
-      "body": "Si vous préférez, on le saute : le bouton d'aide restera dans la barre du haut pour quand vous en aurez besoin.",
-      "start": "Voir le parcours",
-      "skip": "Pas maintenant"
     }
   }
 }

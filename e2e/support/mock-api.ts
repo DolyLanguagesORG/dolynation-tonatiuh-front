@@ -342,6 +342,21 @@ export interface MockBackendHandle {
  * manteniendo sincronizada la cookie `doly_session` para que `proxy.ts`,
  * `RouteAccessGuard`, `RequireAuth` y `AuthProvider` se comporten como en producción.
  */
+/**
+ * Los recorridos que el simulador da por vistos.
+ *
+ * Cuando se anade un recorrido nuevo, hay que anadirlo aqui: si no, su
+ * recorrido aparecera solo en las pruebas y bloqueara la pantalla.
+ */
+const SEEN_TOURS = [
+  "basics",
+  "generate",
+  "readings",
+  "read",
+  "profile",
+  "glossary",
+];
+
 export async function attachMockBackend(
   page: Page,
   context: BrowserContext,
@@ -356,26 +371,31 @@ export async function attachMockBackend(
   const categoryDailyLimit = config.categoryDailyLimit ?? 20;
 
   // Por omision, el navegador de las pruebas se comporta como el de una
-  // persona que **ya vio** el recorrido de bienvenida: si no, el modal
-  // bloquearia la app en cada prueba (es un <dialog> modal).
+  // persona que **ya vio todos los recorridos**: si no, el modal de
+  // bienvenida (o el recorrido de la pantalla en la que se esta) bloquearia
+  // la app en cada prueba (es un <dialog> modal).
+  //
   // Las pruebas del tour piden lo contrario con `initialTourSeen: false`.
+  //
+  // La version es alta a proposito: el recorrido se considera visto si la
+  // version guardada es **igual o mayor** que la del codigo, asi que este
+  // simulador no hay que tocarlo cada vez que el guion cambia.
   if (config.initialTourSeen ?? true) {
-    await context.addInitScript(() => {
+    await context.addInitScript((tourIds: string[]) => {
       try {
-        window.localStorage.setItem(
-          "doly.tour.v1",
-          JSON.stringify({
-            basics: {
-              status: "completed",
-              version: 1,
-              updatedAt: new Date().toISOString(),
-            },
-          }),
-        );
+        const state: Record<string, unknown> = {};
+        for (const tourId of tourIds) {
+          state[tourId] = {
+            status: "completed",
+            version: 999,
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        window.localStorage.setItem("doly.tour.v1", JSON.stringify(state));
       } catch {
         // Sin almacenamiento: da igual.
       }
-    });
+    }, SEEN_TOURS);
   }
 
   const defaultUser: MockUserState = {

@@ -19,10 +19,15 @@ import { type TourDefinition } from "./tour-types";
  *
  * Un paso cuyo ancla no aparece **se salta**: el recorrido sigue. Solo un
  * paso marcado como `required` aborta el recorrido entero.
+ *
+ * El `body` de un paso puede ser una **función** del estado real del
+ * usuario: hay recorridos que solo tienen sentido con una cosa o con otra
+ * (explicar un glosario vacío no es lo mismo que explicar uno lleno).
  */
 export function buildTourDefinitions(t: Dictionary): TourDefinition[] {
   const basics = t.tour.tours.basics;
   const generate = t.tour.tours.generate;
+  const readings = t.tour.tours.readings;
   const read = t.tour.tours.read;
   const profile = t.tour.tours.profile;
   const glossary = t.tour.tours.glossary;
@@ -33,7 +38,7 @@ export function buildTourDefinitions(t: Dictionary): TourDefinition[] {
       title: basics.title,
       summary: basics.summary,
       route: "/",
-      version: 1,
+      version: 2,
       steps: [
         {
           id: "welcome",
@@ -100,7 +105,7 @@ export function buildTourDefinitions(t: Dictionary): TourDefinition[] {
       title: generate.title,
       summary: generate.summary,
       route: "/generate",
-      version: 1,
+      version: 2,
       steps: [
         {
           id: "language",
@@ -140,12 +145,54 @@ export function buildTourDefinitions(t: Dictionary): TourDefinition[] {
       ],
     },
     {
+      id: "readings",
+      title: readings.title,
+      summary: readings.summary,
+      route: "/readings",
+      version: 1,
+      steps: [
+        {
+          id: "list",
+          target: '[data-tour="readings-list"]',
+          placement: "top",
+          title: readings.steps.list.title,
+          // Con cero lecturas no hay lista que explicar: el texto cambia.
+          body: (context) =>
+            context.readingsCount === 0
+              ? readings.steps.list.bodyEmpty
+              : readings.steps.list.body,
+        },
+        {
+          id: "filters",
+          target: '[data-tour="readings-filters"]',
+          placement: "bottom",
+          title: readings.steps.filters.title,
+          body: readings.steps.filters.body,
+        },
+        {
+          id: "newReading",
+          target: '[data-tour="readings-new"]',
+          placement: "bottom",
+          title: readings.steps.newReading.title,
+          body: readings.steps.newReading.body,
+        },
+        {
+          id: "delete",
+          target: '[data-tour="readings-delete"]',
+          placement: "left",
+          title: readings.steps.delete.title,
+          body: readings.steps.delete.body,
+          // Sin lecturas no hay fila de la que borrar: el paso no aplica.
+          when: (context) => context.readingsCount > 0,
+        },
+      ],
+    },
+    {
       id: "read",
       title: read.title,
       summary: read.summary,
-      // La lectura concreta, no el listado: el recorrido va sobre el texto.
       route: "/readings/*",
-      version: 1,
+      version: 2,
       steps: [
         {
           id: "toolbar",
@@ -185,6 +232,22 @@ export function buildTourDefinitions(t: Dictionary): TourDefinition[] {
           // pie no ofrece la evaluación y el paso no diría la verdad.
           when: (context) => !context.isReadingEvaluated,
         },
+        {
+          id: "evaluationWhat",
+          // Sin ancla: son dos pasos que explican qué te van a pedir y cómo
+          // te califican. No señalan un botón, explican una idea.
+          target: "",
+          placement: "center",
+          title: read.steps.evaluationWhat.title,
+          body: read.steps.evaluationWhat.body,
+        },
+        {
+          id: "evaluationCriteria",
+          target: "",
+          placement: "center",
+          title: read.steps.evaluationCriteria.title,
+          body: read.steps.evaluationCriteria.body,
+        },
       ],
     },
     {
@@ -192,7 +255,7 @@ export function buildTourDefinitions(t: Dictionary): TourDefinition[] {
       title: profile.title,
       summary: profile.summary,
       route: "/profile",
-      version: 1,
+      version: 2,
       steps: [
         {
           id: "overview",
@@ -230,14 +293,18 @@ export function buildTourDefinitions(t: Dictionary): TourDefinition[] {
       title: glossary.title,
       summary: glossary.summary,
       route: "/glossary",
-      version: 1,
+      version: 2,
       steps: [
         {
           id: "stats",
           target: '[data-tour="glossary-stats"]',
           placement: "bottom",
           title: glossary.steps.stats.title,
-          body: glossary.steps.stats.body,
+          // Con el glosario vacío, el texto explica qué aparecerá ahí.
+          body: (context) =>
+            context.glossaryCount === 0
+              ? glossary.steps.stats.bodyEmpty
+              : glossary.steps.stats.body,
         },
         {
           id: "filters",
@@ -259,6 +326,8 @@ export function buildTourDefinitions(t: Dictionary): TourDefinition[] {
           placement: "top",
           title: glossary.steps.entry.title,
           body: glossary.steps.entry.body,
+          // Sin entradas no hay nada que explicar de una entrada.
+          when: (context) => context.glossaryCount > 0,
         },
       ],
     },

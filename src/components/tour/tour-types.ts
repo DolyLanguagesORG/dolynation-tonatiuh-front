@@ -11,6 +11,7 @@
 export const TOUR_IDS = [
   "basics",
   "generate",
+  "readings",
   "read",
   "profile",
   "glossary",
@@ -46,6 +47,10 @@ export type TourAction = "start" | "step" | "complete" | "skip" | "abort";
 export interface TourRunContext {
   /** El usuario ya tiene al menos una lectura creada. */
   hasReadings: boolean;
+  /** Cuántas lecturas tiene en total (para los textos que se adaptan). */
+  readingsCount: number;
+  /** Cuántas entradas tiene en el glosario (idem). */
+  glossaryCount: number;
   /** El onboarding está completo (plan + idiomas + categorías). */
   isOnboardingComplete: boolean;
   /** La lectura abierta ya fue evaluada (si el recorrido va de una lectura). */
@@ -55,6 +60,8 @@ export interface TourRunContext {
 /** El contexto por omisión: nada se sabe todavía. */
 export const EMPTY_TOUR_RUN_CONTEXT: TourRunContext = {
   hasReadings: false,
+  readingsCount: 0,
+  glossaryCount: 0,
   isOnboardingComplete: false,
   isReadingEvaluated: false,
 };
@@ -68,7 +75,15 @@ export interface TourStep {
    */
   target: string;
   title: string;
-  body: string;
+  /**
+   * El texto del paso.
+   *
+   * Puede ser una **función** del estado real del usuario: hay recorridos
+   * que solo tienen sentido con una cosa o con otra (explicar un glosario
+   * vacío no es lo mismo que explicar uno lleno). La función se resuelve en
+   * el momento de pintar el paso, así que el texto siempre está al día.
+   */
+  body: string | ((context: TourRunContext) => string);
   /** Dónde va la tarjeta. Por omisión, el motor la calcula. */
   placement?: TourPlacement;
   /**

@@ -20,6 +20,7 @@ export interface TourHubDialogProps {
 const TOUR_ICONS: Record<TourId, IconName> = {
   basics: "home",
   generate: "sparkles",
+  readings: "list-checks",
   read: "book-open",
   profile: "settings",
   glossary: "bookmark",

@@ -35,6 +35,8 @@ export const TOUR_APP_ROOT_ID = "doly-app-root";
 export interface TourController {
   /** Todos los recorridos disponibles. */
   tours: TourDefinition[];
+  /** Lo que se sabe del usuario ahora mismo (lo publican las pantallas). */
+  runContext: TourRunContext;
   /** El recorrido que se está mostrando (si hay alguno). */
   activeTour: TourDefinition | null;
   /** El paso actual (si hay alguno). */
@@ -354,6 +356,7 @@ export function TourProvider({
   const value = useMemo<TourController>(
     () => ({
       tours,
+      runContext,
       activeTour,
       currentStep,
       stepIndex,
@@ -377,6 +380,7 @@ export function TourProvider({
     }),
     [
       tours,
+      runContext,
       activeTour,
       currentStep,
       stepIndex,
@@ -415,6 +419,7 @@ export function TourProvider({
  */
 const NOOP_TOUR_CONTROLLER: TourController = {
   tours: [],
+  runContext: EMPTY_TOUR_RUN_CONTEXT,
   activeTour: null,
   currentStep: null,
   stepIndex: 0,

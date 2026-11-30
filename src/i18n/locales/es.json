@@ -1682,6 +1682,26 @@
       "stepAnnouncement": "Paso {current} de {total}: {title}",
       "dialogAria": "Recorrido guiado de la aplicación"
     },
+    "hub": {
+      "title": "Ayuda y tutoriales",
+      "description": "Recorridos breves para que sepas usar la app sin perderte.",
+      "eyebrow": "[GUÍA DE LA APP] / AYUDA",
+      "cardDescription": "Repite los recorridos cuando quieras: el de bienvenida, el de crear una lectura, el de mis lecturas, el de leer y evaluar, el del perfil y el del glosario.",
+      "openButton": "Ver los recorridos",
+      "start": "Empezar",
+      "inProgress": "En marcha",
+      "needsReading": "Necesitas al menos una lectura para ver este recorrido.",
+      "needsReadingAction": "Sin lecturas",
+      "footnoteSeen": "El recorrido de bienvenida ya lo hiciste. Puedes repetir cualquiera cuando quieras.",
+      "footnoteNew": "El recorrido de bienvenida te espera: son menos de un minuto."
+    },
+    "welcome": {
+      "title": "Te enseñamos cómo funciona la app",
+      "description": "Un recorrido de menos de un minuto por todo lo que puedes hacer aquí.",
+      "body": "Si prefieres, te lo saltamos: el botón de ayuda seguirá disponible en cada pantalla para cuando lo necesites.",
+      "start": "Ver el recorrido",
+      "skip": "Ahora no"
+    },
     "tours": {
       "basics": {
         "title": "Primeros pasos",
@@ -1689,7 +1709,7 @@
         "steps": {
           "welcome": {
             "title": "Te enseñamos cómo funciona",
-            "body": "DolyNation te escribe una lectura en el idioma que estés aprendiendo y después te hace preguntas para ver cuánto entendiste. Este recorrido te muestra dónde está todo. Puedes saltarlo cuando quieras."
+            "body": "DolyNation te escribe una lectura en el idioma que estés aprendiendo y después te pide un resumen con tus propias palabras para ver cuánto entendiste. Este recorrido te muestra dónde está todo. Puedes saltarlo cuando quieras."
           },
           "menu": {
             "title": "Tu menú",
@@ -1701,11 +1721,11 @@
           },
           "streak": {
             "title": "Tu racha",
-            "body": "Cada día que lees, la racha sube un día. Es lo único que la app te recuerda todos los días. Si se rompe, vuelve a empezar al día siguiente: no pasa nada."
+            "body": "Cada día que envías una evaluación, la racha sube un día. Es lo único que la app te recuerda todos los días. Si te saltas la evaluación, la racha no se mueve; y si se rompe, vuelve a empezar al día siguiente: no pasa nada."
           },
           "quickGenerate": {
             "title": "El atajo",
-            "body": "Crear una lectura sin cambiar nada de la configuración. Y de paso te dice cuántos días de cuota te quedan con tu plan."
+            "body": "Crear una lectura sin cambiar nada de la configuración. Y de paso te dice cuántas lecturas te quedan hoy con tu plan."
           },
           "recentReadings": {
             "title": "Tus lecturas",
@@ -1727,7 +1747,7 @@
         "steps": {
           "language": {
             "title": "El idioma meta",
-            "body": "Es el idioma en el que quieres practicar. El texto te saldrá en ese idioma, no en el de la interfaz. Si tu plan incluye más de uno, puedes tener varios activos a la vez."
+            "body": "Es el idioma en el que quieres practicar. El texto te saldrá en ese idioma, no en el de la interfaz. Según tu plan puedes tener varios activos a la vez: los que te quedan están marcados."
           },
           "category": {
             "title": "Los dominios temáticos",
@@ -1747,6 +1767,29 @@
           }
         }
       },
+      "readings": {
+        "title": "Mis lecturas",
+        "summary": "Dónde están todas tus historias y cómo encontrarlas.",
+        "steps": {
+          "list": {
+            "title": "Tus lecturas",
+            "body": "Cada fila es una lectura: su título, el idioma en el que está, la dificultad, tu puntuación y la fecha. Las que aún no has evaluado salen como pendientes.",
+            "bodyEmpty": "Aquí estarán tus lecturas. Todavía no tienes ninguna: créala con el botón Nueva lectura."
+          },
+          "filters": {
+            "title": "Los filtros",
+            "body": "Puedes filtrar por estado (pendientes o ya evaluadas), por idioma y por dificultad, o buscar por título. Los filtros se combinan entre sí."
+          },
+          "newReading": {
+            "title": "Crear otra",
+            "body": "Este botón te lleva a la pantalla de creación, donde eliges idioma, temas, dificultad y tamaño. Cada lectura nueva cuenta para la cuota del día."
+          },
+          "delete": {
+            "title": "Borrar una lectura",
+            "body": "Puedes borrar una lectura desde su fila. Ojo: borrarla no te devuelve la cuota del día ni deshace la racha de ese día."
+          }
+        }
+      },
       "read": {
         "title": "Leer y evaluar",
         "summary": "Cómo se lee una historia y cómo se comprueba lo que entendiste.",
@@ -1757,7 +1800,7 @@
           },
           "article": {
             "title": "El texto",
-            "body": "Haz clic en cualquier palabra para marcarla y en dos clics para seleccionar la frase entera. Cada palabra marcada se puede consultar con la IA y guardarse en tu glosario."
+            "body": "Haz clic en una palabra para seleccionarla. Sigue con clic en más palabras o arrastra hasta donde quieras, y cuando tengas lo que te interesa pulsa Pedir ayuda: la IA te explica esa frase en el idioma de la lectura."
           },
           "glossary": {
             "title": "El glosario de la lectura",
@@ -1769,7 +1812,15 @@
           },
           "footer": {
             "title": "Continuar con la evaluación",
-            "body": "Cuando termines, contesta las preguntas para ver cuánto entendiste y qué palabras te faltaron. Si te la saltas, no pasa nada: puedes volver a la lectura cuando quieras."
+            "body": "Cuando termines, envía tu resumen para que la IA lo evalúe. Si no te apetece ahora, no pasa nada: puedes volver a la lectura cuando quieras."
+          },
+          "evaluationWhat": {
+            "title": "La evaluación no es un examen",
+            "body": "No te hacen preguntas tipo test. Te piden que redactes con tus propias palabras un resumen de las ideas centrales del texto que acabas de leer: mínimo 100 palabras, máximo 500."
+          },
+          "evaluationCriteria": {
+            "title": "Cómo te califican",
+            "body": "La IA lee tu resumen y lo califica en tres dimensiones: retención temática (si captas las ideas y el argumento central), léxico contextual (si usas el vocabulario del texto con precisión) y claridad sintáctica (si está bien estructurado y con transiciones)."
           }
         }
       },
@@ -1783,11 +1834,11 @@
           },
           "streak": {
             "title": "Tu calendario",
-            "body": "Cada día que lees, la racha sube. Aquí ves el mes entero: los días completados, los que no y el objetivo diario."
+            "body": "Cada día que envías una evaluación, la racha sube. Aquí ves el mes entero: los días completados, los que no y el objetivo diario."
           },
           "preferences": {
             "title": "Tus preferencias",
-            "body": "Los idiomas en los que practicas y los temas que te interesan. Cambiarlos cambia lo que la app te propone, y algunos cambios tienen límite."
+            "body": "Los idiomas en los que practicas y los temas que te interesan. Añadir un idioma nuevo es gratis mientras te queden huecos, pero sustituir uno que ya usas tiene un bloqueo de un año (o se desbloquea gastando un crédito)."
           },
           "subscription": {
             "title": "Tu suscripción",
@@ -1801,7 +1852,8 @@
         "steps": {
           "stats": {
             "title": "Lo que llevas",
-            "body": "Cuántas entradas tienes, cuántas son palabras, cuántas son frases y cuántas has guardado para repasar."
+            "body": "Cuántas entradas tienes, cuántas son palabras, cuántas son frases y cuántas has guardado para repasar.",
+            "bodyEmpty": "Todavía no has guardado ninguna palabra. Aquí aparecerán las que marques durante la lectura, con su traducción y el fragmento donde las viste."
           },
           "filters": {
             "title": "Los filtros",
@@ -1817,26 +1869,6 @@
           }
         }
       }
-    },
-    "hub": {
-      "title": "Ayuda y tutoriales",
-      "description": "Recorridos breves para que sepas usar la app sin perderte.",
-      "eyebrow": "[GUÍA DE LA APP] / AYUDA",
-      "cardDescription": "Repite los recorridos cuando quieras: el de bienvenida, el de crear una lectura, el de leer y evaluar, el del perfil y el del glosario.",
-      "openButton": "Ver los recorridos",
-      "start": "Empezar",
-      "inProgress": "En marcha",
-      "needsReading": "Necesitas al menos una lectura para ver este recorrido.",
-      "needsReadingAction": "Sin lecturas",
-      "footnoteSeen": "El recorrido de bienvenida ya lo hiciste. Puedes repetir cualquiera cuando quieras.",
-      "footnoteNew": "El recorrido de bienvenida te espera: son menos de un minuto."
-    },
-    "welcome": {
-      "title": "Te enseñamos cómo funciona la app",
-      "description": "Un recorrido de menos de un minuto por todo lo que puedes hacer aquí.",
-      "body": "Si prefieres, te lo saltamos: el botón de ayuda seguirá en la cabecera para cuando lo necesites.",
-      "start": "Ver el recorrido",
-      "skip": "Ahora no"
     }
   }
 }

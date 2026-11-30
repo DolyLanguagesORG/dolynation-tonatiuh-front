@@ -100,6 +100,7 @@ test.describe("Recorridos guiados de la app (el tour)", () => {
     await expect(hub).toBeVisible();
     await expect(hub).toContainText("Primeros pasos");
     await expect(hub).toContainText("Crear una lectura");
+    await expect(hub).toContainText("Mis lecturas");
     await expect(hub).toContainText("Leer y evaluar");
     await expect(hub).toContainText("Tu perfil y tu plan");
     await expect(hub).toContainText("Tu glosario");
@@ -124,7 +125,12 @@ test.describe("Recorridos guiados de la app (el tour)", () => {
     await page.getByTestId("tour-help-button").click();
     const hub = page.getByRole("dialog", { name: "Ayuda y tutoriales" });
     await expect(hub).toBeVisible();
-    await hub.getByRole("button", { name: "Empezar" }).nth(3).click();
+    // Se elige POR TITULO: anadir un recorrido no debe romper la prueba.
+    await hub
+      .locator("li")
+      .filter({ hasText: "Tu perfil y tu plan" })
+      .getByRole("button", { name: "Empezar" })
+      .click();
 
     const popover = page.getByTestId("tour-popover");
     await expect(popover).toBeVisible();

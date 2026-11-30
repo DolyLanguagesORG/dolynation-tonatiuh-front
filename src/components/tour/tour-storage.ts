@@ -115,10 +115,12 @@ export function writeTourStatus(
 }
 
 /**
- * El registro de un recorrido, **si** corresponde a la versión actual.
+ * El registro de un recorrido, **si** el contenido que viste es el actual.
  *
- * Si la versión guardada es distinta, el contenido cambió: el recorrido
- * vuelve a estar disponible.
+ * El contenido cambia cuando la versión **sube**: si el guion se reescribe
+ * (versión 2 tras la 1), el recorrido vuelve a ofrecerse, porque el texto
+ * nuevo merece otra vuelta. Si la versión baja (un uso atrás), lo que la
+ * persona ya vio sigue siendo lo que hay, así que no se le ofrece otra vez.
  */
 export function getTourRecord(
   tourId: string,
@@ -127,7 +129,7 @@ export function getTourRecord(
 ): TourRecord | null {
   const record = readTourState(storage)[tourId];
   if (!record) return null;
-  if (record.version !== version) return null;
+  if (record.version < version) return null;
   return record;
 }
 
