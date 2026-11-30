@@ -338,4 +338,72 @@ test.describe("La PWA sin conexion (build de produccion)", () => {
       })
       .toBe(true);
   });
+
+  test("muestra el boton Instalar app en el sidebar con guia de respaldo e instalacion nativa", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await attachMockBackend(page, context, baseURL!, {
+      initialAuthenticated: true,
+      initialUser: { subscriptionTier: "dolly_pro" },
+      initialSelectedLanguages: ["en"],
+      initialSelectedCategories: ["technology", "history", "education"],
+      initialReadings: [LECTURA as never],
+    });
+
+    await page.goto("/");
+    const installButton = page.getByTestId("sidebar-install-app");
+    await expect(installButton).toBeVisible({ timeout: 15_000 });
+    await expect(installButton).toHaveText(/Instalar app/i);
+
+    // 1. Sin beforeinstallprompt: abre la guía manual y se cierra limpiamente.
+    await installButton.click();
+    const guideDialog = page.getByTestId("pwa-install-dialog");
+    await expect(guideDialog).toBeVisible();
+    await expect(guideDialog).toContainText(/Instalar DolyNation/i);
+    await guideDialog.getByRole("button", { name: /Entendido/i }).click();
+    await expect(guideDialog).toHaveCount(0);
+
+    // 2. Con beforeinstallprompt: dispara prompt() nativo y al instalarse se oculta.
+    await page.evaluate(() => {
+      const w = window as unknown as { __pwaPromptCalls?: number };
+      w.__pwaPromptCalls = 0;
+      const evt = new Event("beforeinstallprompt", {
+        cancelable: true,
+      }) as Event & {
+        platforms: string[];
+        userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+        prompt: () => Promise<void>;
+      };
+      evt.platforms = ["web"];
+      evt.userChoice = Promise.resolve({ outcome: "accepted", platform: "web" });
+      evt.prompt = async () => {
+        w.__pwaPromptCalls = (w.__pwaPromptCalls ?? 0) + 1;
+      };
+      window.dispatchEvent(evt);
+    });
+
+    await installButton.click();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window as unknown as { __pwaPromptCalls?: number })
+              .__pwaPromptCalls ?? 0,
+        ),
+      )
+      .toBe(1);
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+
+    await expect(installButton).toHaveCount(0);
+    await expect(
+      page.getByText("DolyNation se instaló en tu dispositivo.", {
+        exact: false,
+      }),
+    ).toBeVisible();
+  });
 });
