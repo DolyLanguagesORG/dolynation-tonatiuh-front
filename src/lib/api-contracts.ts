@@ -275,6 +275,97 @@ export interface EmailSentResponse {
   emailSent: boolean;
 }
 
+export const SECURITY_QUESTION_KEYS = [
+  "first_pet",
+  "childhood_city",
+  "first_school",
+  "favorite_teacher",
+  "favorite_book",
+  "birth_hospital",
+] as const;
+
+export type SecurityQuestionKey = (typeof SECURITY_QUESTION_KEYS)[number];
+
+export type PhoneRecoveryChannel = "sms" | "voice";
+
+export type PhoneRecoveryProviderMode = "disabled" | "mock" | "twilio";
+
+export interface RecoveryStatusResponse {
+  hasLocalPassword: boolean;
+  emailRecoveryAvailable: boolean;
+  securityQuestionConfigured: boolean;
+  securityQuestionKey: SecurityQuestionKey | null;
+  securityQuestionUpdatedAt: string | null;
+  phoneConfigured: boolean;
+  maskedPhone: string | null;
+  phoneVerifiedAt: string | null;
+  phoneChannelsAvailable: boolean;
+  phoneProviderMode: PhoneRecoveryProviderMode;
+}
+
+export interface RecoveryPhoneCodeSentResponse {
+  sent: boolean;
+  channel: PhoneRecoveryChannel;
+  maskedPhone: string | null;
+  expiresInMinutes: number;
+  devCode?: string;
+}
+
+export interface RecoveryPublicOptionsResponse {
+  email: boolean;
+  securityQuestion: boolean;
+  securityQuestionKey: SecurityQuestionKey | null;
+  sms: boolean;
+  voice: boolean;
+  maskedPhone: string | null;
+  phoneChannelsAvailable: boolean;
+}
+
+export interface RecoveryResetTokenResponse {
+  resetToken: string;
+  expiresInMinutes: number;
+}
+
+export interface SetSecurityQuestionInput {
+  questionKey: SecurityQuestionKey;
+  answer: string;
+  currentPassword?: string;
+}
+
+export interface RemoveRecoveryMethodInput {
+  currentPassword?: string;
+}
+
+export interface StartRecoveryPhoneInput {
+  phoneE164: string;
+  channel: PhoneRecoveryChannel;
+  currentPassword?: string;
+}
+
+export interface ConfirmRecoveryPhoneInput {
+  code: string;
+}
+
+export interface GetRecoveryOptionsInput {
+  email: string;
+}
+
+export interface VerifySecurityQuestionInput {
+  email: string;
+  answer: string;
+}
+
+export interface RequestPhoneRecoveryInput {
+  email: string;
+  channel: PhoneRecoveryChannel;
+}
+
+export interface VerifyPhoneRecoveryInput {
+  email: string;
+  channel: PhoneRecoveryChannel;
+  code: string;
+}
+
 export type OAuthProviderId = "google" | "microsoft";
 
 export interface OAuthProviderConfig {

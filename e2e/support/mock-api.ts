@@ -220,6 +220,20 @@ export interface MockBackendConfig {
   initialMfaValidCode?: string;
   initialMfaBackupCodes?: string[];
   initialSessions?: MockAuthSession[];
+  initialRecoveryHasLocalPassword?: boolean;
+  initialRecoveryQuestionKey?:
+    | "first_pet"
+    | "childhood_city"
+    | "first_school"
+    | "favorite_teacher"
+    | "favorite_book"
+    | "birth_hospital"
+    | null;
+  initialRecoveryAnswer?: string | null;
+  initialRecoveryPhoneE164?: string | null;
+  recoveryPhoneChannelsAvailable?: boolean;
+  recoveryPhoneProviderMode?: "disabled" | "mock" | "twilio";
+  recoveryValidOtp?: string;
   oauthProviders?: Array<{
     provider: "google" | "microsoft";
     enabled: boolean;
@@ -347,6 +361,12 @@ export interface MockBackendHandle {
     mfaValidCode: string;
     mfaBackupCodes: string[];
     sessions: MockAuthSession[];
+    recoveryQuestionKey: string | null;
+    recoveryAnswer: string | null;
+    recoveryPhoneE164: string | null;
+    recoveryPhoneVerified: boolean;
+    recoveryPendingPhoneE164: string | null;
+    recoveryValidOtp: string;
     requests: {
       method: string;
       path: string;
@@ -518,8 +538,26 @@ export async function attachMockBackend(
       : config.initialAuthenticated
         ? [defaultCurrentSession]
         : [],
+    recoveryQuestionKey: config.initialRecoveryQuestionKey ?? null,
+    recoveryAnswer: config.initialRecoveryAnswer ?? null,
+    recoveryPhoneE164: config.initialRecoveryPhoneE164 ?? null,
+    recoveryPhoneVerified: Boolean(config.initialRecoveryPhoneE164),
+    recoveryPendingPhoneE164: null,
+    recoveryValidOtp: config.recoveryValidOtp ?? "654321",
     requests: [],
   };
+
+  const validResetTokens = new Set<string>([validResetToken]);
+  const recoveryHasLocalPassword = config.initialRecoveryHasLocalPassword ?? true;
+  const recoveryPhoneAvailable = config.recoveryPhoneChannelsAvailable ?? true;
+  const recoveryPhoneProviderMode =
+    config.recoveryPhoneProviderMode ?? (recoveryPhoneAvailable ? "mock" : "disabled");
+  const maskPhone = (phone: string | null): string | null => {
+    if (!phone) return null;
+    if (phone.length <= 6) return "****";
+    return `${phone.slice(0, 3)}${"*".repeat(Math.max(4, phone.length - 7))}${phone.slice(-4)}`;
+  };
+  let nextRecoveryResetSeq = 1;
 
   const urlObj = new URL(baseURL);
 
@@ -887,9 +925,94 @@ export async function attachMockBackend(
       return okResponse(route, { emailSent: true });
     }
 
+    if (apiPath === "/auth/recovery/options" && method === "POST") {
+      const phoneReady =
+        recoveryHasLocalPassword &&
+        recoveryPhoneAvailable &&
+        Boolean(state.recoveryPhoneE164 && state.recoveryPhoneVerified);
+      return okResponse(route, {
+        email: true,
+        securityQuestion: Boolean(
+          recoveryHasLocalPassword &&
+            state.recoveryQuestionKey &&
+            state.recoveryAnswer,
+        ),
+        securityQuestionKey:
+          recoveryHasLocalPassword &&
+          state.recoveryQuestionKey &&
+          state.recoveryAnswer
+            ? state.recoveryQuestionKey
+            : null,
+        sms: phoneReady,
+        voice: phoneReady,
+        maskedPhone: phoneReady ? maskPhone(state.recoveryPhoneE164) : null,
+        phoneChannelsAvailable: recoveryPhoneAvailable,
+      });
+    }
+
+    if (
+      apiPath === "/auth/recovery/security-question/verify" &&
+      method === "POST"
+    ) {
+      const body = (parsedBody ?? {}) as { answer?: string };
+      const normalized = (body.answer ?? "").trim().toLowerCase();
+      if (!state.recoveryAnswer || normalized !== state.recoveryAnswer) {
+        return errorResponse(
+          route,
+          401,
+          "AUTH_RECOVERY_INVALID_ANSWER",
+          "Invalid security answer",
+        );
+      }
+      const token = `recovery-question-reset-${nextRecoveryResetSeq++}`;
+      validResetTokens.add(token);
+      return okResponse(route, { resetToken: token, expiresInMinutes: 15 });
+    }
+
+    if (apiPath === "/auth/recovery/phone/request" && method === "POST") {
+      const body = (parsedBody ?? {}) as { channel?: "sms" | "voice" };
+      if (!recoveryPhoneAvailable) {
+        return errorResponse(
+          route,
+          503,
+          "AUTH_RECOVERY_CHANNEL_UNAVAILABLE",
+          "Phone channels unavailable",
+        );
+      }
+      return okResponse(route, {
+        sent: true,
+        channel: body.channel ?? "sms",
+        maskedPhone: state.recoveryPhoneVerified
+          ? maskPhone(state.recoveryPhoneE164)
+          : null,
+        expiresInMinutes: 10,
+        ...(recoveryPhoneProviderMode === "mock" && state.recoveryPhoneVerified
+          ? { devCode: state.recoveryValidOtp }
+          : {}),
+      });
+    }
+
+    if (apiPath === "/auth/recovery/phone/verify" && method === "POST") {
+      const body = (parsedBody ?? {}) as { code?: string };
+      if (
+        !state.recoveryPhoneVerified ||
+        (body.code ?? "").trim() !== state.recoveryValidOtp
+      ) {
+        return errorResponse(
+          route,
+          401,
+          "AUTH_RECOVERY_OTP_INVALID",
+          "Invalid OTP code",
+        );
+      }
+      const token = `recovery-phone-reset-${nextRecoveryResetSeq++}`;
+      validResetTokens.add(token);
+      return okResponse(route, { resetToken: token, expiresInMinutes: 15 });
+    }
+
     if (apiPath === "/auth/reset-password" && method === "POST") {
       const body = (parsedBody ?? {}) as { token?: string };
-      if (!body.token || body.token !== validResetToken) {
+      if (!body.token || !validResetTokens.has(body.token)) {
         return errorResponse(
           route,
           400,
@@ -897,6 +1020,7 @@ export async function attachMockBackend(
           "Enlace inválido o expirado.",
         );
       }
+      validResetTokens.delete(body.token);
       await setSessionCookie(false);
       return okResponse(route, { passwordUpdated: true });
     }
@@ -1091,6 +1215,163 @@ export async function attachMockBackend(
       state.user.mfaEnabled = false;
       state.mfaBackupCodes = [];
       return okResponse(route, { enabled: false });
+    }
+
+    if (apiPath === "/auth/recovery/status" && method === "GET") {
+      return okResponse(route, {
+        hasLocalPassword: recoveryHasLocalPassword,
+        emailRecoveryAvailable: recoveryHasLocalPassword,
+        securityQuestionConfigured: Boolean(
+          state.recoveryQuestionKey && state.recoveryAnswer,
+        ),
+        securityQuestionKey: state.recoveryQuestionKey,
+        securityQuestionUpdatedAt: state.recoveryQuestionKey
+          ? "2026-11-30T10:00:00.000Z"
+          : null,
+        phoneConfigured: Boolean(
+          state.recoveryPhoneE164 && state.recoveryPhoneVerified,
+        ),
+        maskedPhone: state.recoveryPhoneVerified
+          ? maskPhone(state.recoveryPhoneE164)
+          : null,
+        phoneVerifiedAt: state.recoveryPhoneVerified
+          ? "2026-11-30T10:05:00.000Z"
+          : null,
+        phoneChannelsAvailable: recoveryPhoneAvailable,
+        phoneProviderMode: recoveryPhoneProviderMode,
+      });
+    }
+
+    if (apiPath === "/auth/recovery/security-question" && method === "POST") {
+      const body = (parsedBody ?? {}) as {
+        questionKey?: string;
+        answer?: string;
+      };
+      state.recoveryQuestionKey = body.questionKey ?? "first_pet";
+      state.recoveryAnswer = (body.answer ?? "").trim().toLowerCase();
+      return okResponse(route, {
+        hasLocalPassword: recoveryHasLocalPassword,
+        emailRecoveryAvailable: recoveryHasLocalPassword,
+        securityQuestionConfigured: true,
+        securityQuestionKey: state.recoveryQuestionKey,
+        securityQuestionUpdatedAt: "2026-11-30T10:00:00.000Z",
+        phoneConfigured: Boolean(
+          state.recoveryPhoneE164 && state.recoveryPhoneVerified,
+        ),
+        maskedPhone: state.recoveryPhoneVerified
+          ? maskPhone(state.recoveryPhoneE164)
+          : null,
+        phoneVerifiedAt: state.recoveryPhoneVerified
+          ? "2026-11-30T10:05:00.000Z"
+          : null,
+        phoneChannelsAvailable: recoveryPhoneAvailable,
+        phoneProviderMode: recoveryPhoneProviderMode,
+      });
+    }
+
+    if (
+      apiPath === "/auth/recovery/security-question/remove" &&
+      method === "POST"
+    ) {
+      state.recoveryQuestionKey = null;
+      state.recoveryAnswer = null;
+      return okResponse(route, {
+        hasLocalPassword: recoveryHasLocalPassword,
+        emailRecoveryAvailable: recoveryHasLocalPassword,
+        securityQuestionConfigured: false,
+        securityQuestionKey: null,
+        securityQuestionUpdatedAt: null,
+        phoneConfigured: Boolean(
+          state.recoveryPhoneE164 && state.recoveryPhoneVerified,
+        ),
+        maskedPhone: state.recoveryPhoneVerified
+          ? maskPhone(state.recoveryPhoneE164)
+          : null,
+        phoneVerifiedAt: state.recoveryPhoneVerified
+          ? "2026-11-30T10:05:00.000Z"
+          : null,
+        phoneChannelsAvailable: recoveryPhoneAvailable,
+        phoneProviderMode: recoveryPhoneProviderMode,
+      });
+    }
+
+    if (apiPath === "/auth/recovery/phone/start" && method === "POST") {
+      const body = (parsedBody ?? {}) as {
+        phoneE164?: string;
+        channel?: "sms" | "voice";
+      };
+      if (!recoveryPhoneAvailable) {
+        return errorResponse(
+          route,
+          503,
+          "AUTH_RECOVERY_CHANNEL_UNAVAILABLE",
+          "Phone channels unavailable",
+        );
+      }
+      state.recoveryPendingPhoneE164 = body.phoneE164 ?? "+525512345678";
+      return okResponse(route, {
+        sent: true,
+        channel: body.channel ?? "sms",
+        maskedPhone: maskPhone(state.recoveryPendingPhoneE164),
+        expiresInMinutes: 10,
+        ...(recoveryPhoneProviderMode === "mock"
+          ? { devCode: state.recoveryValidOtp }
+          : {}),
+      });
+    }
+
+    if (apiPath === "/auth/recovery/phone/confirm" && method === "POST") {
+      const body = (parsedBody ?? {}) as { code?: string };
+      if ((body.code ?? "").trim() !== state.recoveryValidOtp) {
+        return errorResponse(
+          route,
+          401,
+          "AUTH_RECOVERY_OTP_INVALID",
+          "Invalid OTP code",
+        );
+      }
+      state.recoveryPhoneE164 =
+        state.recoveryPendingPhoneE164 ?? state.recoveryPhoneE164;
+      state.recoveryPendingPhoneE164 = null;
+      state.recoveryPhoneVerified = true;
+      return okResponse(route, {
+        hasLocalPassword: recoveryHasLocalPassword,
+        emailRecoveryAvailable: recoveryHasLocalPassword,
+        securityQuestionConfigured: Boolean(
+          state.recoveryQuestionKey && state.recoveryAnswer,
+        ),
+        securityQuestionKey: state.recoveryQuestionKey,
+        securityQuestionUpdatedAt: state.recoveryQuestionKey
+          ? "2026-11-30T10:00:00.000Z"
+          : null,
+        phoneConfigured: true,
+        maskedPhone: maskPhone(state.recoveryPhoneE164),
+        phoneVerifiedAt: "2026-11-30T10:05:00.000Z",
+        phoneChannelsAvailable: recoveryPhoneAvailable,
+        phoneProviderMode: recoveryPhoneProviderMode,
+      });
+    }
+
+    if (apiPath === "/auth/recovery/phone/remove" && method === "POST") {
+      state.recoveryPhoneE164 = null;
+      state.recoveryPhoneVerified = false;
+      state.recoveryPendingPhoneE164 = null;
+      return okResponse(route, {
+        hasLocalPassword: recoveryHasLocalPassword,
+        emailRecoveryAvailable: recoveryHasLocalPassword,
+        securityQuestionConfigured: Boolean(
+          state.recoveryQuestionKey && state.recoveryAnswer,
+        ),
+        securityQuestionKey: state.recoveryQuestionKey,
+        securityQuestionUpdatedAt: state.recoveryQuestionKey
+          ? "2026-11-30T10:00:00.000Z"
+          : null,
+        phoneConfigured: false,
+        maskedPhone: null,
+        phoneVerifiedAt: null,
+        phoneChannelsAvailable: recoveryPhoneAvailable,
+        phoneProviderMode: recoveryPhoneProviderMode,
+      });
     }
 
     if (apiPath === "/auth/sessions" && method === "GET") {

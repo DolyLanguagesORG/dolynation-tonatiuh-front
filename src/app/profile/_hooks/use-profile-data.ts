@@ -31,8 +31,13 @@ import {
   MIN_CATEGORY_LENGTH,
   MIN_USER_CATEGORIES,
   type PaidSubscriptionTier,
+  type PhoneRecoveryChannel,
+  type RecoveryStatusResponse,
+  type RemoveRecoveryMethodInput,
+  type SetSecurityQuestionInput,
   settingsService,
   type SetupIntentResponse,
+  type StartRecoveryPhoneInput,
   subscriptionsService,
   type SubscriptionTier,
   type TargetLanguageCode,
@@ -135,6 +140,16 @@ export function useProfileData() {
   >(null);
   const [activeSessions, setActiveSessions] = useState<AuthSessionItem[]>([]);
   const [isManagingMfa, setIsManagingMfa] = useState(false);
+  const [recoveryStatus, setRecoveryStatus] =
+    useState<RecoveryStatusResponse | null>(null);
+  const [pendingPhoneVerification, setPendingPhoneVerification] = useState<{
+    channel: PhoneRecoveryChannel;
+    phoneE164: string;
+    maskedPhone: string | null;
+    expiresInMinutes: number;
+    devCode?: string;
+  } | null>(null);
+  const [isManagingRecovery, setIsManagingRecovery] = useState(false);
   const [revokingSessionId, setRevokingSessionId] = useState<number | null>(
     null,
   );
@@ -169,7 +184,8 @@ export function useProfileData() {
       isUnlockingLanguage ||
       isSavingPlan ||
       isManagingBilling ||
-      isManagingMfa,
+      isManagingMfa ||
+      isManagingRecovery,
     message:
       isSavingPlan || isManagingBilling || isUnlockingLanguage
         ? t.navigationGuard.paymentInProgressMessage
@@ -225,6 +241,9 @@ export function useProfileData() {
       typeof authService.listSessions === "function"
         ? authService.listSessions()
         : Promise.resolve(null),
+      typeof authService.getRecoveryStatus === "function"
+        ? authService.getRecoveryStatus()
+        : Promise.resolve(null),
     ])
       .then(
         ([
@@ -237,6 +256,7 @@ export function useProfileData() {
           ,
           mfaStatusRes,
           sessionsRes,
+          recoveryStatusRes,
         ]) => {
           if (cancelled) return;
 
@@ -282,6 +302,12 @@ export function useProfileData() {
             Array.isArray(sessionsRes.value?.data?.sessions)
           ) {
             setActiveSessions(sessionsRes.value.data.sessions);
+          }
+          if (
+            recoveryStatusRes.status === "fulfilled" &&
+            recoveryStatusRes.value?.data
+          ) {
+            setRecoveryStatus(recoveryStatusRes.value.data);
           }
         },
       )
@@ -1230,6 +1256,123 @@ export function useProfileData() {
     reportSuccess(message);
   };
 
+  const handleSaveSecurityQuestion = async (
+    input: SetSecurityQuestionInput,
+  ): Promise<boolean> => {
+    if (isManagingRecovery) return false;
+    setIsManagingRecovery(true);
+    try {
+      const res = await authService.setSecurityQuestion(input);
+      if (res.data) {
+        setRecoveryStatus(res.data);
+      }
+      reportSuccess(t.profile.security.recovery.questionSavedToast);
+      return true;
+    } catch (err) {
+      reportError(err, t.profile.hooks.saveErrorTitle);
+      return false;
+    } finally {
+      setIsManagingRecovery(false);
+      allowNextNavigation();
+    }
+  };
+
+  const handleRemoveSecurityQuestion = async (
+    input: RemoveRecoveryMethodInput,
+  ): Promise<boolean> => {
+    if (isManagingRecovery) return false;
+    setIsManagingRecovery(true);
+    try {
+      const res = await authService.removeSecurityQuestion(input);
+      if (res.data) {
+        setRecoveryStatus(res.data);
+      }
+      reportSuccess(t.profile.security.recovery.questionRemovedToast);
+      return true;
+    } catch (err) {
+      reportError(err, t.profile.hooks.saveErrorTitle);
+      return false;
+    } finally {
+      setIsManagingRecovery(false);
+      allowNextNavigation();
+    }
+  };
+
+  const handleStartPhoneVerification = async (
+    input: StartRecoveryPhoneInput,
+  ): Promise<boolean> => {
+    if (isManagingRecovery) return false;
+    setIsManagingRecovery(true);
+    try {
+      const res = await authService.startRecoveryPhoneVerification(input);
+      setPendingPhoneVerification({
+        channel: res.data.channel,
+        phoneE164: input.phoneE164.trim(),
+        maskedPhone: res.data.maskedPhone,
+        expiresInMinutes: res.data.expiresInMinutes,
+        ...(res.data.devCode ? { devCode: res.data.devCode } : {}),
+      });
+      reportSuccess(t.profile.security.recovery.phoneCodeSentToast);
+      return true;
+    } catch (err) {
+      reportError(err, t.profile.hooks.saveErrorTitle);
+      return false;
+    } finally {
+      setIsManagingRecovery(false);
+      allowNextNavigation();
+    }
+  };
+
+  const handleConfirmPhoneVerification = async (
+    code: string,
+  ): Promise<boolean> => {
+    if (isManagingRecovery) return false;
+    setIsManagingRecovery(true);
+    try {
+      const res = await authService.confirmRecoveryPhoneVerification({
+        code: code.trim(),
+      });
+      if (res.data) {
+        setRecoveryStatus(res.data);
+      }
+      setPendingPhoneVerification(null);
+      reportSuccess(t.profile.security.recovery.phoneVerifiedToast);
+      return true;
+    } catch (err) {
+      reportError(err, t.profile.hooks.saveErrorTitle);
+      return false;
+    } finally {
+      setIsManagingRecovery(false);
+      allowNextNavigation();
+    }
+  };
+
+  const handleCancelPhoneVerification = (): void => {
+    setPendingPhoneVerification(null);
+  };
+
+  const handleRemoveRecoveryPhone = async (
+    input: RemoveRecoveryMethodInput,
+  ): Promise<boolean> => {
+    if (isManagingRecovery) return false;
+    setIsManagingRecovery(true);
+    try {
+      const res = await authService.removeRecoveryPhone(input);
+      if (res.data) {
+        setRecoveryStatus(res.data);
+      }
+      setPendingPhoneVerification(null);
+      reportSuccess(t.profile.security.recovery.phoneRemovedToast);
+      return true;
+    } catch (err) {
+      reportError(err, t.profile.hooks.saveErrorTitle);
+      return false;
+    } finally {
+      setIsManagingRecovery(false);
+      allowNextNavigation();
+    }
+  };
+
   const resolvedUser =
     profile && user ? { ...user, ...profile } : (profile ?? user);
   const resolvedStreakCount = streakCount ?? resolvedUser?.currentStreak ?? 0;
@@ -1338,6 +1481,9 @@ export function useProfileData() {
     revealedBackupCodes,
     activeSessions,
     isManagingMfa,
+    recoveryStatus,
+    pendingPhoneVerification,
+    isManagingRecovery,
     revokingSessionId,
     isRefreshingSessions,
     setCheckoutSession,
@@ -1369,5 +1515,11 @@ export function useProfileData() {
     handleRefreshSessions,
     handleRevokeSession,
     notifySecurityInfo,
+    handleSaveSecurityQuestion,
+    handleRemoveSecurityQuestion,
+    handleStartPhoneVerification,
+    handleConfirmPhoneVerification,
+    handleCancelPhoneVerification,
+    handleRemoveRecoveryPhone,
   };
 }
