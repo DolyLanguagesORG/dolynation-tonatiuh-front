@@ -11,6 +11,13 @@ un PR de release contra `develop` que sube la versión y escribe esta sección; 
 mergearlo se crean el tag anotado y la GitHub Release. Ver
 [`conventions/versioning.md`](https://github.com/DolyLanguagesORG/dolynation-ehecatl-docs/blob/develop/conventions/versioning.md).
 
+## [2.1.0](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/compare/v2.0.0...v2.1.0) (2026-11-30)
+
+
+### Features
+
+* **auth:** add MFA TOTP UI, 2FA login challenge, and active sessions panel ([#240](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/issues/240)) ([078aac2](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/commit/078aac2215d358b7d60b3e3c3e57e318eb39539f))
+
 ## [2.0.0](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/compare/v1.7.0...v2.0.0) (2026-11-30)
 
 
