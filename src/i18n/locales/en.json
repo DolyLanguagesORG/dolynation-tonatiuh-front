@@ -1817,6 +1817,26 @@
           }
         }
       }
+    },
+    "hub": {
+      "title": "Help and tutorials",
+      "description": "Short walkthroughs so you can use the app without getting lost.",
+      "eyebrow": "[APP GUIDE] / HELP",
+      "cardDescription": "Repeat any walkthrough whenever you want: the welcome one, creating a reading, reading and evaluating, your profile and your glossary.",
+      "openButton": "See the walkthroughs",
+      "start": "Start",
+      "inProgress": "Running",
+      "needsReading": "You need at least one reading to see this walkthrough.",
+      "needsReadingAction": "No readings",
+      "footnoteSeen": "You already did the welcome walkthrough. You can repeat any of them whenever you want.",
+      "footnoteNew": "The welcome walkthrough is waiting for you: it takes less than a minute."
+    },
+    "welcome": {
+      "title": "Let us show you how the app works",
+      "description": "A walkthrough of less than a minute through everything you can do here.",
+      "body": "If you prefer, we can skip it: the help button will still be in the header for whenever you need it.",
+      "start": "See the walkthrough",
+      "skip": "Not now"
     }
   }
 }
