@@ -8,6 +8,7 @@ import { DifficultySelectorSection } from "@/components/study/difficulty-selecto
 import { LanguageSelectorSection } from "@/components/study/language-selector-section";
 import { SizeSelectorSection } from "@/components/study/size-selector-section";
 import { useStudyParameters } from "@/components/study/use-study-parameters";
+import { useTourHost } from "@/components/tour/tour-engine";
 import {
   ActionLink,
   Alert,
@@ -116,6 +117,10 @@ export function StudyParametersForm({
 }: StudyParametersFormProps) {
   const study = useStudyParameters(onGenerate);
   const { locale, t } = study;
+
+  // El recorrido de "crear una lectura" espera a que las opciones esten
+  // cargadas: hasta entonces sus anclas (los grupos de opciones) no existen.
+  useTourHost("generate", !study.isLoading);
 
   if (study.isLoading) {
     return (

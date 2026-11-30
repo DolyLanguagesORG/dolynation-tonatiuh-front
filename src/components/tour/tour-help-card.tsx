@@ -12,7 +12,7 @@ import { useTour } from "@/components/tour/tour-engine";
  * cómo funciona algo.
  */
 export function TourHelpCard() {
-  const { openHub } = useTour();
+  const { openCurrentScreenHelp } = useTour();
   const { t } = useLocale();
 
   return (
@@ -41,7 +41,7 @@ export function TourHelpCard() {
           variant="secondary"
           size="sm"
           className="normal-case tracking-normal"
-          onClick={openHub}
+          onClick={openCurrentScreenHelp}
         >
           {t.tour.hub.openButton}
         </Button>

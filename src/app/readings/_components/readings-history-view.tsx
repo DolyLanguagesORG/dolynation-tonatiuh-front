@@ -12,7 +12,7 @@ import {
   PageHeader,
   SkeletonCard,
 } from "@/components/ui";
-import { useTourRunContext } from "@/components/tour/tour-engine";
+import { useTourHost, useTourRunContext } from "@/components/tour/tour-engine";
 import { useLocale } from "@/i18n";
 
 /**
@@ -25,6 +25,7 @@ export function ReadingsHistoryView() {
   // El recorrido de "Mis lecturas" explica la lista: si no hay ninguna, el
   // texto cambia (no tiene sentido explicar una tabla vacia).
   useTourRunContext({ readingsCount: history.counts.all });
+  useTourHost("readings", !history.isLoading);
 
   return (
     <RequireAuth>
