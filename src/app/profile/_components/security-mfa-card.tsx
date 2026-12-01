@@ -26,6 +26,7 @@ import {
 export interface SecurityMfaCardProps {
   t: Dictionary;
   locale: Locale;
+  hasLocalPassword?: boolean;
   mfaStatus: MfaStatusResponse | null;
   mfaSetup: MfaSetupResponse | null;
   revealedBackupCodes: string[] | null;
@@ -46,6 +47,7 @@ export interface SecurityMfaCardProps {
 export function SecurityMfaCard({
   t,
   locale,
+  hasLocalPassword = true,
   mfaStatus,
   mfaSetup,
   revealedBackupCodes,
@@ -150,7 +152,9 @@ export function SecurityMfaCard({
     setDisableError(null);
     const ok = await onDisableMfa({
       code: trimmedCode,
-      ...(disablePassword.trim() ? { password: disablePassword } : {}),
+      ...(hasLocalPassword && disablePassword.trim()
+        ? { password: disablePassword }
+        : {}),
     });
     if (ok) {
       setDisablePassword("");
@@ -479,20 +483,27 @@ export function SecurityMfaCard({
               className="flex flex-col gap-3 rounded-base border border-default bg-neutral-secondary-soft p-4"
             >
               <Text variant="small" tone="muted">
-                {tm.disableDesc}
+                {hasLocalPassword ? tm.disableDesc : tm.disableDescOAuth}
               </Text>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <PasswordInput
-                  id="mfa-disable-password"
-                  name="disablePassword"
-                  autoComplete="current-password"
-                  label={tm.disablePasswordLabel}
-                  placeholder={tm.disablePasswordPlaceholder}
-                  hint={tm.disablePasswordOAuthHint}
-                  value={disablePassword}
-                  disabled={isManagingMfa}
-                  onChange={(event) => setDisablePassword(event.target.value)}
-                />
+              <div
+                className={
+                  hasLocalPassword
+                    ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                    : "grid grid-cols-1 gap-3"
+                }
+              >
+                {hasLocalPassword && (
+                  <PasswordInput
+                    id="mfa-disable-password"
+                    name="disablePassword"
+                    autoComplete="current-password"
+                    label={tm.disablePasswordLabel}
+                    placeholder={tm.disablePasswordPlaceholder}
+                    value={disablePassword}
+                    disabled={isManagingMfa}
+                    onChange={(event) => setDisablePassword(event.target.value)}
+                  />
+                )}
                 <Input
                   id="mfa-disable-code"
                   name="disableCode"

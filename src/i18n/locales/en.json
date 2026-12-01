@@ -906,6 +906,7 @@
         "regeneratedToast": "8 new backup codes have been generated.",
         "disableToggleButton": "Disable MFA",
         "disableDesc": "To disable two-factor authentication, confirm your password (when set) and a valid verification or backup code.",
+        "disableDescOAuth": "To disable two-factor authentication, confirm your identity with a valid TOTP or backup code.",
         "disablePasswordLabel": "Current password",
         "disablePasswordPlaceholder": "••••••••",
         "disablePasswordOAuthHint": "Leave blank only if this account uses Google or Microsoft sign-in without a password.",

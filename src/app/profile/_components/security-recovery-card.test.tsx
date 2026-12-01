@@ -198,8 +198,8 @@ describe("SecurityRecoveryCard", () => {
     expect(screen.getByText("SOLO CORREO")).toBeInTheDocument();
   });
 
-  it("muestra aviso y desactiva formularios cuando la cuenta es solo-OAuth sin contraseña local", () => {
-    render(
+  it("no se renderiza cuando la cuenta es solo-OAuth sin contraseña local o sin estado confirmado", () => {
+    const { container, rerender } = render(
       <SecurityRecoveryCard
         t={t}
         locale="es"
@@ -219,14 +219,24 @@ describe("SecurityRecoveryCard", () => {
       />,
     );
 
-    expect(
-      screen.getAllByText("SIN CONTRASEÑA LOCAL").length,
-    ).toBeGreaterThanOrEqual(1);
-    expect(
-      screen.getByText(/únicamente con Google o Microsoft/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Guardar pregunta secreta" }),
-    ).not.toBeInTheDocument();
+    expect(container.firstChild).toBeNull();
+
+    rerender(
+      <SecurityRecoveryCard
+        t={t}
+        locale="es"
+        recoveryStatus={null}
+        pendingPhoneVerification={null}
+        isManagingRecovery={false}
+        onSaveSecurityQuestion={async () => false}
+        onRemoveSecurityQuestion={async () => false}
+        onStartPhoneVerification={async () => false}
+        onConfirmPhoneVerification={async () => false}
+        onCancelPhoneVerification={() => {}}
+        onRemoveRecoveryPhone={async () => false}
+      />,
+    );
+
+    expect(container.firstChild).toBeNull();
   });
 });

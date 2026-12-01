@@ -906,6 +906,7 @@
         "regeneratedToast": "8 nouveaux codes de secours ont été générés.",
         "disableToggleButton": "Désactiver la MFA",
         "disableDesc": "Pour désactiver la vérification en deux étapes, confirmez votre mot de passe (si défini) et un code valide.",
+        "disableDescOAuth": "Pour désactiver la vérification en deux étapes, confirmez votre identité avec un code TOTP ou de secours valide.",
         "disablePasswordLabel": "Mot de passe actuel",
         "disablePasswordPlaceholder": "••••••••",
         "disablePasswordOAuthHint": "Laissez vide uniquement si votre compte utilise uniquement Google ou Microsoft.",
