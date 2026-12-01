@@ -17,9 +17,9 @@
   },
   "dependencies": {
     "@stripe/react-stripe-js": "^7.1.0",
-    "@stripe/stripe-js": "^10.3.0",
+    "@stripe/stripe-js": "^10.4.0",
     "flowbite-react": "^0.12.17",
-    "lucide-react": "^1.77.0",
+    "lucide-react": "^1.82.0",
     "next": "16.4.6",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
