@@ -115,4 +115,37 @@ test.describe("Multi-channel Password Recovery (Criterio 12)", () => {
       .click();
     await expect(page).toHaveURL(/\/reset-password\?token=recovery-phone-reset-/);
   });
+
+  test("hides password recovery card and MFA password prompt for OAuth-only accounts in /profile", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const mock = await attachMockBackend(page, context, baseURL!, {
+      initialAuthenticated: true,
+      initialUser: { email: "oauth@example.com", subscriptionTier: "dolly_pro" },
+      initialSelectedLanguages: ["en"],
+      initialSelectedCategories: ["technology", "history", "education"],
+      initialRecoveryHasLocalPassword: false,
+      initialMfaEnabled: true,
+      initialMfaValidCode: "123456",
+    });
+
+    await page.goto("/profile");
+
+    await expect(page.locator("#security-recovery")).toHaveCount(0);
+
+    const mfaCard = page.locator("#security-mfa");
+    await expect(mfaCard.getByText("ACTIVA", { exact: true })).toBeVisible();
+    await mfaCard.getByRole("button", { name: "Desactivar MFA" }).click();
+
+    await expect(mfaCard.locator("#mfa-disable-password")).toHaveCount(0);
+    await mfaCard.locator("#mfa-disable-code").fill("123456");
+    await mfaCard
+      .getByRole("button", { name: "Confirmar desactivación" })
+      .click();
+
+    await expect(mfaCard.getByText("DESACTIVADA", { exact: true })).toBeVisible();
+    expect(mock.state.mfaEnabled).toBe(false);
+  });
 });

@@ -97,7 +97,7 @@ export function SecurityRecoveryCard({
     questionOverride ??
     (selectedQuestion || recoveryStatus?.securityQuestionKey || "");
 
-  const hasLocalPassword = recoveryStatus?.hasLocalPassword ?? true;
+  const hasLocalPassword = recoveryStatus?.hasLocalPassword === true;
   const questionConfigured = Boolean(
     recoveryStatus?.securityQuestionConfigured,
   );
@@ -235,6 +235,10 @@ export function SecurityRecoveryCard({
       setPhoneCode("");
     }
   };
+
+  if (!hasLocalPassword) {
+    return null;
+  }
 
   return (
     <Card

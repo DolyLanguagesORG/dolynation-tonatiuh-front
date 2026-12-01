@@ -137,6 +137,7 @@ function ProfileContent() {
           <SecurityMfaCard
             t={t}
             locale={locale}
+            hasLocalPassword={data.recoveryStatus?.hasLocalPassword ?? true}
             mfaStatus={data.mfaStatus}
             mfaSetup={data.mfaSetup}
             revealedBackupCodes={data.revealedBackupCodes}
@@ -150,19 +151,21 @@ function ProfileContent() {
             onNotifyCopied={data.notifySecurityInfo}
           />
 
-          <SecurityRecoveryCard
-            t={t}
-            locale={locale}
-            recoveryStatus={data.recoveryStatus}
-            pendingPhoneVerification={data.pendingPhoneVerification}
-            isManagingRecovery={data.isManagingRecovery}
-            onSaveSecurityQuestion={data.handleSaveSecurityQuestion}
-            onRemoveSecurityQuestion={data.handleRemoveSecurityQuestion}
-            onStartPhoneVerification={data.handleStartPhoneVerification}
-            onConfirmPhoneVerification={data.handleConfirmPhoneVerification}
-            onCancelPhoneVerification={data.handleCancelPhoneVerification}
-            onRemoveRecoveryPhone={data.handleRemoveRecoveryPhone}
-          />
+          {data.recoveryStatus?.hasLocalPassword === true && (
+            <SecurityRecoveryCard
+              t={t}
+              locale={locale}
+              recoveryStatus={data.recoveryStatus}
+              pendingPhoneVerification={data.pendingPhoneVerification}
+              isManagingRecovery={data.isManagingRecovery}
+              onSaveSecurityQuestion={data.handleSaveSecurityQuestion}
+              onRemoveSecurityQuestion={data.handleRemoveSecurityQuestion}
+              onStartPhoneVerification={data.handleStartPhoneVerification}
+              onConfirmPhoneVerification={data.handleConfirmPhoneVerification}
+              onCancelPhoneVerification={data.handleCancelPhoneVerification}
+              onRemoveRecoveryPhone={data.handleRemoveRecoveryPhone}
+            />
+          )}
 
           <ActiveSessionsCard
             t={t}

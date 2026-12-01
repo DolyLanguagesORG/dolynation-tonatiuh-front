@@ -175,4 +175,49 @@ describe("SecurityMfaCard", () => {
     });
     expect(screen.getByText("DESACTIVADA")).toBeInTheDocument();
   });
+
+  it("hides current password field when disabling MFA for OAuth-only accounts", async () => {
+    const user = userEvent.setup();
+    const onDisableSpy = jest.fn<(input: MfaDisableInput) => Promise<boolean>>(
+      async () => true,
+    );
+
+    render(
+      <SecurityMfaCard
+        t={t}
+        locale="es"
+        hasLocalPassword={false}
+        mfaStatus={{
+          enabled: true,
+          enabledAt: "2026-11-30T10:00:00.000Z",
+          backupCodesRemaining: 8,
+        }}
+        mfaSetup={null}
+        revealedBackupCodes={null}
+        isManagingMfa={false}
+        onStartSetup={async () => false}
+        onCancelSetup={() => {}}
+        onConfirmSetup={async () => false}
+        onRegenerateBackupCodes={async () => false}
+        onDisableMfa={onDisableSpy}
+        onDismissBackupCodes={() => {}}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Desactivar MFA" }));
+    expect(screen.getByText(t.profile.security.mfa.disableDescOAuth)).toBeInTheDocument();
+    expect(document.getElementById("mfa-disable-password")).toBeNull();
+
+    await user.type(
+      screen.getByLabelText(/Código TOTP o de respaldo/i),
+      "123456",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Confirmar desactivación" }),
+    );
+
+    await waitFor(() => {
+      expect(onDisableSpy).toHaveBeenCalledWith({ code: "123456" });
+    });
+  });
 });

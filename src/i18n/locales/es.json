@@ -906,6 +906,7 @@
         "regeneratedToast": "Se generaron 8 nuevos códigos de respaldo.",
         "disableToggleButton": "Desactivar MFA",
         "disableDesc": "Para desactivar la verificación en dos pasos confirma tu identidad con tu contraseña (si tu cuenta usa contraseña) y un código vigente.",
+        "disableDescOAuth": "Para desactivar la verificación en dos pasos confirma tu identidad con un código TOTP o de respaldo vigente.",
         "disablePasswordLabel": "Contraseña actual",
         "disablePasswordPlaceholder": "••••••••",
         "disablePasswordOAuthHint": "Déjalo vacío solo si tu cuenta se creó exclusivamente con Google o Microsoft.",

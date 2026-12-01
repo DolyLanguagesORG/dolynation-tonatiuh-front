@@ -906,6 +906,7 @@
         "regeneratedToast": "Sono stati generati 8 nuovi codici di backup.",
         "disableToggleButton": "Disattiva MFA",
         "disableDesc": "Per disattivare la verifica in due passaggi conferma la password attuale (se presente) e un codice valido.",
+        "disableDescOAuth": "Per disattivare la verifica in due passaggi, conferma la tua identità con un codice TOTP o di backup valido.",
         "disablePasswordLabel": "Password attuale",
         "disablePasswordPlaceholder": "••••••••",
         "disablePasswordOAuthHint": "Lascia vuoto solo se il tuo account utilizza esclusivamente Google o Microsoft.",
